@@ -7,8 +7,8 @@
 ## Co-developed with AI
 
 Parts of the code, tests and documentation were written and refined in pair-programming sessions with
-**OpenCode** (<https://opencode.ai>), an open-source AI coding agent, running the **DeepSeek V4.1
-Flash** model. Every change was directed and reviewed by the author.
+the **DeepSeek V4.1 Flash** AI coding assistant. Every change was directed and reviewed by the
+author.
 
 ## Open-source tools and libraries
 

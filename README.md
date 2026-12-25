@@ -602,7 +602,9 @@ Sponsorship is optional. Nothing in the toolkit is locked behind a paywall.
 
 ## Credits
 
-Built by [@virk404](https://github.com/virk404). See [CREDITS.md](CREDITS.md) for the full
-list of libraries, tools, fonts and models this project builds on.
+Built by [@virk404](https://github.com/virk404), co-developed with the **DeepSeek V4.1 Flash** AI
+pair-programmer. See [CONTRIBUTORS.md](CONTRIBUTORS.md) for the people (and AI) behind the project,
+and [CREDITS.md](CREDITS.md) for the full list of libraries, tools, fonts and models this project
+builds on.
 
 If this project saved you some time, a ⭐ on the repo helps other editors find it.
