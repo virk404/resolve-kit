@@ -1,0 +1,107 @@
+{
+  "resolve": {
+    "install_dir": "C:\\Program Files\\Blackmagic Design\\DaVinci Resolve",
+    "script_modules_dir": "",
+    "python_exe": ""
+  },
+  "whisper": {
+    "model": "large-v3",
+    "device": "cuda",
+    "compute_type": "int8_float16",
+    "fallback_device": "cpu",
+    "vad_filter": true,
+    "beam_size": 5
+  },
+  "captions": {
+    "mode": "english",
+    "words_per_cue": 4,
+    "max_cue_sec": 3.0,
+    "min_cue_sec": 0.6,
+    "split_gap_sec": 0.45,
+    "style": "",
+    "textplus_max_clips": 120,
+    "ass": {
+      "font": "Bebas Neue",
+      "font_size_1080": 96,
+      "highlight_color": "&H0000E5FF",
+      "base_color": "&H00FFFFFF",
+      "outline_color": "&H00000000",
+      "outline": 3,
+      "shadow": 1,
+      "margin_v": 90
+    }
+  },
+  "silence": {
+    "noise_db": -35.0,
+    "min_silence_sec": 0.35,
+    "pad_sec": 0.12,
+    "min_keep_sec": 0.8
+  },
+  "scenes": {
+    "threshold": 0.35,
+    "min_interval_sec": 0.8,
+    "max_markers": 400
+  },
+  "prep": {
+    "proxy_scale": 0.5,
+    "sheet_cols": 4,
+    "sheet_rows": 6,
+    "sheet_thumb_width": 320
+  },
+  "reframe": {
+    "sample_fps": 2.0,
+    "smoothing": 0.85,
+    "face_min_size": 60,
+    "pip_width": 400
+  },
+  "audio": {
+    "target_lufs": -14.0,
+    "true_peak_db": -1.5,
+    "denoise": "afftdn",
+    "rnnn_model": "models/std.rnnn"
+  },
+  "beats": {
+    "max_markers": 500
+  },
+  "broll": {
+    "library_dir": "",
+    "max_candidates": 4
+  },
+  "render": {
+    "youtube": {
+      "crf": 18,
+      "preset": "slow",
+      "audio_kb": 192
+    },
+    "shorts": {
+      "crf": 18,
+      "preset": "medium",
+      "audio_kb": 160
+    },
+    "review": {
+      "crf": 23,
+      "preset": "veryfast",
+      "audio_kb": 128
+    }
+  },
+  "bins": [
+    "01_A_ROLL",
+    "02_B_ROLL",
+    "03_AUDIO_SFX",
+    "04_GFX_OVERLAYS",
+    "05_TIMELINES"
+  ],
+  "youtube_upload": {
+    "enabled": false
+  },
+  "state_dir": "state",
+  "roto": {
+    "dir": "",
+    "model": "large",
+    "device": "cuda",
+    "refine": true,
+    "preview_bg": "#121417",
+    "crf": 18,
+    "models_dir": ""
+  }
+}

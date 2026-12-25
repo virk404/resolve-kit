@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0c0e">
+  <title>ResolveKit Studio</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/views.css">
+  <link rel="stylesheet" href="/static/overlays.css">
+  <link rel="stylesheet" href="/static/studio.css">
+  <link rel="stylesheet" href="/static/editmachine.css">
+<link rel="stylesheet" href="/static/roto.css">
+  <link rel="stylesheet" href="/static/previews.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" data-nav="overview" aria-label="ResolveKit Studio home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+            <rect class="brand-bg" width="40" height="40" rx="11"/>
+            <path class="brand-fg" d="M15 10.6 29.4 20 15 29.4V10.6Z"/>
+            <rect class="brand-fg" x="8.5" y="31.6" width="23" height="2.3" rx="1.15" opacity=".55"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">ResolveKit</span>
+          <span class="brand-tag">Studio</span>
+        </span>
+      </a>
+      <nav class="nav" id="navList" aria-label="Tools"></nav>
+      <div class="sidebar-foot">
+        <button class="disk-mini" type="button" data-nav="cleaner" id="diskMini" title="Open Disk Cleaner">
+          <span class="disk-mini-top">
+            <span class="disk-mini-title"><span class="disk-mini-ic" id="diskMiniIcon"></span>Disk footprint</span>
+            <span class="disk-mini-arrow" id="diskMiniArrow"></span>
+          </span>
+          <span class="disk-mini-nums">
+            <strong id="diskMiniOut">—</strong><span>outputs</span>
+            <span class="dotsep">·</span>
+            <strong id="diskMiniModels">—</strong><span>models</span>
+          </span>
+          <span class="disk-split" aria-hidden="true"><i class="disk-split-out" id="diskSplitOut"></i><i class="disk-split-mod" id="diskSplitMod"></i></span>
+        </button>
+        <div class="theme-row" role="group" aria-label="Accent colour">
+          <span class="theme-label">Accent</span>
+          <div class="theme-dots">
+            <button type="button" class="theme-dot is-active" data-theme-set="studio" style="--dot:#e2632b" title="Studio orange" aria-label="Studio orange"></button>
+            <button type="button" class="theme-dot" data-theme-set="teal" style="--dot:#1d9486" title="Teal" aria-label="Teal accent"></button>
+            <button type="button" class="theme-dot" data-theme-set="warm" style="--dot:#c9802a" title="Warm amber" aria-label="Warm amber accent"></button>
+            <button type="button" class="theme-dot" data-theme-set="mono" style="--dot:#d8dce2" title="Mono" aria-label="Mono accent"></button>
+          </div>
+        </div>
+        <div class="side-status" id="sideStatus"></div>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-only" id="sidebarToggle" type="button" aria-label="Open navigation">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="crumbs" aria-label="Breadcrumb">
+          <span class="crumb-root">Workspace</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-cur" id="crumbCur">Overview</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="search-trigger" id="openSearch" type="button" aria-label="Search tools and actions">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.4 4.4"/></svg>
+            <span class="search-label">Jump to anything…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <div class="resolve-pill" id="resolvePill" title="Checking DaVinci Resolve…">
+            <span class="status-dot"></span><span id="resolvePillText">Resolve</span>
+          </div>
+          <button class="btn btn-ghost btn-sm activity-btn" id="openActivity" type="button" title="View activity">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5h4.2L10 5l4 14 2.6-6.5H21"/></svg>
+            <span class="activity-label">Activity</span>
+            <span class="count-badge" id="activityBadge" hidden>0</span>
+          </button>
+          <button class="icon-btn top-open-state" type="button" data-open="state" title="Open state folder" aria-label="Open state folder">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.2A2.2 2.2 0 0 1 5.7 5h3.6l2 2.2h6.9a2.2 2.2 0 0 1 2.2 2.2v7.4a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg>
+          </button>
+        </div>
+      </header>
+      <main class="view" id="viewRoot" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="activityDrawer" aria-hidden="true" aria-label="Activity">
+    <div class="drawer-head">
+      <div>
+        <div class="eyebrow">This session</div>
+        <h2>Activity</h2>
+      </div>
+      <button class="icon-btn" id="closeActivity" type="button" aria-label="Close activity">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="activityList"></div>
+    <div class="drawer-foot">
+      <button class="btn btn-ghost btn-sm" id="refreshActivity" type="button">Refresh</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-open="state">Open state folder</button>
+    </div>
+  </aside>
+
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <div class="toast-root" id="toastRoot" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="boot" id="boot">
+    <div class="boot-ring"></div>
+    <div class="boot-title">ResolveKit Studio</div>
+    <div class="boot-sub" id="bootSub">Warming up your local studio…</div>
+  </div>
+
+  <noscript>
+    <div class="noscript">ResolveKit Studio needs JavaScript enabled. Enable it in your browser and reload this page.</div>
+  </noscript>
+  <script src="/static/js/ui.js"></script>
+  <script src="/static/js/tools.js"></script>
+  <script src="/static/js/tools_finish.js"></script>
+  <script src="/static/js/views.js"></script>
+  <script src="/static/js/styles.js"></script>
+  <script src="/static/js/editmachine.js"></script>
+<script src="/static/js/roto.js"></script>
+  <script src="/static/js/previews.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/runtime.js"></script>
+</body>
+</html>
