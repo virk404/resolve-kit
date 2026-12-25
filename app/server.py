@@ -477,10 +477,12 @@ def _captions_transcript_from(info: dict) -> dict:
 
 
 def _sample_video() -> str:
+    # Relative to the suite root (tools run with cwd=ROOT, media endpoints resolve
+    # relative paths against ROOT) so the UI never has to show the machine's user path.
     for rel in ("tests/media/sample_main.mp4", "tests/media/face.mp4"):
         p = ROOT / rel
         if p.is_file():
-            return str(p)
+            return rel
     return ""
 
 
@@ -1067,7 +1069,19 @@ class Handler(BaseHTTPRequestHandler):
                 ctype = "video/mp4" if name.endswith(".mp4") else "image/png"
                 self._send_file(target, ctype, range_ok=True)
             elif path == "/api/color/looks":
-                self._json({"looks": colorlib.list_looks(), "dir": str(colorlib.looks_dir())})
+                looks = colorlib.list_looks()
+                try:
+                    root = ROOT.resolve()
+                    for item in looks:
+                        p = Path(str(item.get("path") or ""))
+                        if p.is_absolute():
+                            try:
+                                item["path"] = str(p.resolve().relative_to(root))
+                            except ValueError:
+                                pass
+                except Exception:
+                    pass
+                self._json({"looks": looks, "dir": str(colorlib.looks_dir())})
             elif path.startswith("/api/color/media/"):
                 rest = path[len("/api/color/media/"):]
                 pkey, _sep, pname = rest.partition("/")
@@ -1379,9 +1393,13 @@ class Handler(BaseHTTPRequestHandler):
                         item["thumb"] = ("/api/autocut/media/%s/%s" % (info["key"], fn)) if fn else None
                 self._json(info)
             elif path == "/api/roto/probe":
+                raw_video = str(body.get("video") or "").strip()
                 vp = _roto_video_path(body)
                 info = roto.probe_video(vp)
-                info["url"] = "/api/roto/source?path=" + quote(str(vp), safe="")
+                # Keep a relative path as typed so the UI doesn't swap in the machine's full path.
+                shown = raw_video if raw_video and not Path(raw_video).is_absolute() else str(vp)
+                info["path"] = shown
+                info["url"] = "/api/roto/source?path=" + quote(shown, safe="")
                 self._json(info)
             elif path == "/api/roto/run":
                 args = _roto_cli_args(body)

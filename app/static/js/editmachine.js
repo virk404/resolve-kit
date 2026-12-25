@@ -1214,7 +1214,7 @@
     if (!el) return;
     const info = E.info;
     if (!info || !info.command) { el.innerHTML = '<span class="em-cmd-dim">Command preview appears after Analyze.</span>'; return; }
-    const c = info.command.slice();
+    const c = info.command.map(function (a) { return typeof a === 'string' ? RK.shortPath(a) : a; });
     const fps = Math.round((Number(info.fps) || 30) * 1000) / 1000;
     const vf = String(info.vf || '');
     const k = vf.indexOf("setpts='");

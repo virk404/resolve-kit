@@ -986,7 +986,10 @@
     const st = R.st;
     const active = document.activeElement;
     const v = $('rtVideoPath');
-    if (v && active !== v && v.value !== st.video) v.value = st.video;
+    if (v && active !== v) {
+      const shown = RK.shortPath(st.video);
+      if (v.value !== shown) v.value = shown;
+    }
     const nm = $('rtName');
     if (nm && active !== nm && nm.value !== st.name) nm.value = st.name;
     const sIn = $('rtStart');
@@ -1309,7 +1312,7 @@
     }
     html += '<div class="rt-eng-row"><span class="rt-eng-k">Projects</span><span class="rt-eng-v">' + RK.esc(meta.projects_human || '0 B') + ' · ' + ((meta.projects || []).length) + ' saved</span></div>';
     html += '<div class="rt-eng-row"><span class="rt-eng-k">Frame cache</span><span class="rt-eng-v">' + RK.esc(meta.cache_human || '0 B') + '</span></div>';
-    html += '<div class="rt-eng-row"><span class="rt-eng-k">Folder</span><code class="rt-eng-path" title="' + RK.attr(meta.dir || '') + '">' + RK.esc(meta.dir || '—') + '</code></div>';
+    html += '<div class="rt-eng-row"><span class="rt-eng-k">Folder</span><code class="rt-eng-path" title="' + RK.attr(RK.shortPath(meta.dir || '')) + '">' + RK.esc(RK.shortPath(meta.dir) || '—') + '</code></div>';
     box.innerHTML = html;
   }
 
@@ -1566,7 +1569,7 @@
             '<div class="rt-card-head"><div><div class="eyebrow">Source</div><h2>Clip &amp; range</h2></div><span class="rt-clip-meta" id="rtClipMeta">—</span></div>' +
             '<div class="rt-body">' +
               '<div class="path-box"><span class="path-ico">' + icon('broll', 15) + '</span>' +
-                '<input id="rtVideoPath" class="path-input" type="text" data-rt-field="video" value="' + RK.attr(st.video) + '" placeholder="Path to a video clip" spellcheck="false" autocomplete="off" aria-label="Source clip path">' +
+                '<input id="rtVideoPath" class="path-input" type="text" data-rt-field="video" value="' + RK.attr(RK.shortPath(st.video)) + '" placeholder="Path to a video clip" spellcheck="false" autocomplete="off" aria-label="Source clip path">' +
                 '<button type="button" class="btn-browse" data-action="rt-browse">' + icon('folder', 13) + 'Browse</button></div>' +
               '<div class="rt-row-2">' +
                 '<button type="button" class="btn btn-ghost btn-sm" data-action="rt-sample">' + icon('broll', 14) + 'Use test clip</button>' +

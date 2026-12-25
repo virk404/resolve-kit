@@ -346,7 +346,7 @@
     const spec = RK.buildSpec(view);
     if (!spec) return;
     const code = document.getElementById('cmdPreview');
-    if (code) code.textContent = RK.cmdFor(spec.tool, spec.args);
+    if (code) code.textContent = RK.shortPath(RK.cmdFor(spec.tool, spec.args));
     const jobId = state.pageJob[view];
     const entry = jobId ? state.jobEntries[jobId] : null;
     const running = !!(entry && entry.status === 'running');

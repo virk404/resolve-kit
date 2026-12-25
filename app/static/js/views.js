@@ -115,7 +115,7 @@
         '<button type="button" class="panel stat-card" data-nav="setup" title="Open Setup Check">' +
           '<span class="stat-top"><span class="stat-ico">' + RK.icon('sparkles', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
           '<span class="stat-label">Local engine</span><span class="stat-value">Python ' + RK.esc(meta.python_version || '—') + '</span>' +
-          '<span class="stat-sub">' + RK.esc(meta.python || 'Local server') + '</span>' +
+          '<span class="stat-sub">' + (meta.python ? 'Local interpreter · runs offline' : 'Local server') + '</span>' +
         '</button>' +
         '<button type="button" class="panel stat-card" data-nav="' + (resolveOn ? 'scripts' : 'setup') + '" title="' + (resolveOn ? 'Open Resolve Scripts' : 'Open Setup Check') + '">' +
           '<span class="stat-top"><span class="stat-ico">' + RK.icon('scripts', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
@@ -406,7 +406,7 @@
       '<section class="panel deploy-panel">' +
         '<div class="eyebrow">Deployment</div><h3>Menu scripts</h3>' +
         '<div class="deploy-stat"><strong>' + deployed + '<span> / ' + total + '</span></strong><span>installed in Resolve</span></div>' +
-        '<div class="deploy-path"><span>Installed folder</span><code>' + RK.esc(meta.scripts_deployed_dir || '—') + '</code></div>' +
+        '<div class="deploy-path"><span>Installed folder</span><code>' + RK.esc(RK.maskHome(meta.scripts_deployed_dir) || '—') + '</code></div>' +
         '<div class="deploy-actions">' +
           '<button type="button" class="btn btn-primary btn-sm" data-action="redeploy" id="redeployBtn">' + RK.icon('refresh', 14) + ' <span>Redeploy scripts</span></button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="scripts_deployed">' + RK.icon('folder', 14) + ' Open folder</button>' +

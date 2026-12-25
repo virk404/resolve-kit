@@ -16,9 +16,9 @@ The same tools are still available from the command line as documented below.
 
 ![ResolveKit Studio — overview](docs/screenshots/overview.png)
 
-| Edit Machine — speed ramps, audio kept, beat/cut anchors | Style Studio — 62 caption looks |
+| Style Studio — 62 caption looks | Edit Machine — speed ramps, audio kept, beat/cut anchors |
 |---|---|
-| ![Edit Machine](docs/screenshots/edit-machine.png) | ![Style Studio](docs/screenshots/style-studio.png) |
+| ![Style Studio](docs/screenshots/style-studio.png) | ![Edit Machine](docs/screenshots/edit-machine.png) |
 
 | Rotoscope — SAM 2.1, multiple objects + brush | Color — looks and grading tools |
 |---|---|

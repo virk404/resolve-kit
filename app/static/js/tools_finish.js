@@ -533,10 +533,10 @@
       const deployed = scripts.filter(function (s) { return s.deployed; }).length;
       const models = m.models_cached || [];
       const rows = [
-        ['Python', m.python_version + ' · ' + m.python],
-        ['Suite root', m.suite_root || '—'],
-        ['State folder', m.state_dir || '—'],
-        ['Resolve install', (m.config && m.config.resolve_install_dir) || 'Not configured'],
+        ['Python', m.python_version + ' · ' + RK.maskHome(m.python || '')],
+        ['Suite root', RK.maskHome(m.suite_root) || '—'],
+        ['State folder', RK.maskHome(m.state_dir) || '—'],
+        ['Resolve install', RK.maskHome((m.config && m.config.resolve_install_dir) || '') || 'Not configured'],
         ['Resolve status', m.resolve_running ? 'Running' : 'Not running'],
         ['Scripts deployed', deployed + ' of ' + scripts.length + ' menu scripts', deployed === scripts.length && scripts.length ? 'ok' : 'off'],
         ['Whisper models', models.length ? models.map(function (s) { return String(s).replace(/^.*\//, ''); }).join(', ') : 'None cached yet'],

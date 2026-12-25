@@ -75,6 +75,29 @@ window.RK = window.RK || {};
   RK.attr = function (v) {
     return RK.esc(v).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   };
+  /* Hide the user name in paths shown in the UI (privacy for screenshots and streams). */
+  RK.maskHome = function (v) {
+    if (v == null) return v;
+    return String(v)
+      .replace(/^([A-Za-z]:\\Users\\)[^\\]+/i, '$1<user>')
+      .replace(/^\/(?:Users|home)\/[^/]+/i, '/<user>');
+  };
+  /* Shorten paths inside the suite folder to a relative path, mask the user name otherwise. */
+  RK.shortPath = function (v) {
+    if (v == null) return v;
+    const s = String(v);
+    const root = ((RK.state && RK.state.meta && RK.state.meta.suite_root) || '').replace(/[\\/]+$/, '');
+    if (root) {
+      const re = new RegExp(root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[\\\\/]|$)[\\\\/]?', 'gi');
+      if (s.search(re) !== -1) return s.replace(re, '') || '.';
+      const parent = root.replace(/[\\/][^\\/]+$/, '');
+      if (parent && parent !== root) {
+        const up = new RegExp(parent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[\\\\/]|$)[\\\\/]?', 'gi');
+        if (s.search(up) !== -1) return '..\\' + s.replace(up, '');
+      }
+    }
+    return RK.maskHome(s);
+  };
   RK.esc = (function (orig) {
     return function (v) { return orig(v); };
   })(RK.esc);
