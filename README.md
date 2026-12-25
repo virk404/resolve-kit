@@ -587,6 +587,19 @@ thresholds, render presets, B-roll library folder...). Relative paths resolve ag
 
 ---
 
+## Support ResolveKit
+
+ResolveKit is free and open source under the MIT licence, and the toolkit itself stays free.
+If it saves you time on real edits, here is how you can support its development:
+
+- **Sponsor on GitHub** — [github.com/sponsors/virk404](https://github.com/sponsors/virk404).
+  The **Sponsor** button at the top of this repository uses the same link.
+- **Custom work** — caption style packs, new presets, Resolve automation or pipeline tweaks for
+  your channel or studio. Open an issue titled `Custom work` on this repo.
+- **Star and share** — stars help other editors find the project.
+
+Sponsorship is optional. Nothing in the toolkit is locked behind a paywall.
+
 ## Credits
 
 Built by [@virk404](https://github.com/virk404). See [CREDITS.md](CREDITS.md) for the full
