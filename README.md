@@ -3,14 +3,58 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0b7ad4)
 ![DaVinci Resolve 21 free](https://img.shields.io/badge/DaVinci%20Resolve-21%20free-e2632b)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-6f42c1)](skills/resolve-kit/SKILL.md)
+[![MCP server](https://img.shields.io/badge/MCP-local%20stdio-2ea44f)](mcp/README.md)
 
-Local video-automation toolkit for **DaVinci Resolve 21** on Windows.
-No cloud APIs, no API keys — everything runs on your machine (15 tools in one click-only studio app, plus CLI tools and in-Resolve `kit_*` menu scripts).
+**Hinglish captions, Punjabi captions, speed ramps, rotoscope, autocut, reframe, audio, color and QC — 15 video-automation tools that run entirely on your Windows PC.** Built for **DaVinci Resolve 21** (the free edition works) with a click-only studio, CLI tools and in-Resolve `kit_*` menu scripts. **No cloud APIs. No API keys. No uploads.**
 
-**Just want to click?** Double-click **`ResolveKit.cmd`** in this folder (see
-[ResolveKit Studio](#resolvekit-studio-the-click-only-app)) to get every tool, the disk cleaner
-and the in-Resolve script guide in one local window — no terminal or command typing needed.
-The same tools are still available from the command line as documented below.
+> **Hinglish me bolo, Hinglish me caption lo.** Hindi speech → natural Roman Hinglish (`namaste doston`, `video editing`, `kya`), not robotic transliteration.
+> **Punjabi?** Punjabi speech → Roman Punjabi captions, with 62 caption looks, a 9:16 Shorts pack and beat-synced cues.
+> English and auto-detect modes are included too — all transcribed locally with Whisper.
+
+[**Download v0.1.0**](https://github.com/virk404/resolve-kit/releases/download/v0.1.0/resolve-kit-v0.1.0.zip) · [Quick start](#quick-start) · [Let an AI agent drive it](#let-an-ai-agent-drive-it) · [Screenshots](#screenshots) · [**Star the repo ⭐**](https://github.com/virk404/resolve-kit)
+
+## Demo
+
+![ResolveKit Studio — quick tour](docs/screenshots/demo.gif)
+
+A quick tour of the real studio UI. Every screenshot and the GIF are built from the live app on real clips — regenerate the GIF with `python tools\make_demo_gif.py` after changing the screenshots (see [docs/screenshots/README.md](docs/screenshots/README.md)).
+
+## Quick start
+
+Works on **Windows 10/11**, **Python 3.11+**, **ffmpeg** on PATH, and **DaVinci Resolve 21** (free is enough; the standalone CLI tools also run with Resolve closed).
+
+1. **Get the code** — download the [v0.1.0 release zip](https://github.com/virk404/resolve-kit/releases/download/v0.1.0/resolve-kit-v0.1.0.zip) and unzip it (or `git clone https://github.com/virk404/resolve-kit.git`).
+2. **One-time setup** — in PowerShell inside the folder:
+   ```powershell
+   python -m pip install -r requirements.txt
+   Copy-Item config.example.json config.json   # then set resolve.install_dir to your Resolve folder
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   python .\cli\setup_check.py
+   ```
+3. **Run it** — double-click **`ResolveKit.cmd`** for the click-only studio, or run a CLI tool:
+   ```powershell
+   python .\cli\captions.py --input "C:\path\to\clip.mp4" --mode hinglish
+   python .\cli\captions.py --input "C:\path\to\clip.mp4" --mode punjabi --style viral-glow-word --shorts
+   python .\cli\reframe.py --input "C:\path\to\clip.mp4" --aspect 9:16
+   ```
+
+First caption run downloads the Whisper model locally (large-v3 ≈ 3 GB; add `--model small` for a faster start). Outputs land under `state\`. Inside Resolve free, open **Workspace > Scripts** and run `kit_*`; from a terminal on free, import the generated SRT/EDL through Resolve's UI.
+
+## Let an AI agent drive it
+
+resolve-kit ships an **[Agent Skill](skills/resolve-kit/SKILL.md)** for the full 15-tool toolkit and a tiny local **[MCP server](mcp/README.md)** for the four most common agent jobs: `captions`, `autocut`, `reframe` and `qc`. Claude Code, Codex or any MCP-capable agent can call them; the server is one stdlib-only Python file, runs the same local CLI scripts and never uploads footage or needs an API key.
+
+```powershell
+# Claude Code — register the MCP server (use your real path), then install the skill
+claude mcp add resolve-kit -- python "C:\path\to\resolve-kit\mcp\resolve_kit_mcp.py"
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
+Copy-Item -Recurse -Force .\skills\resolve-kit "$env:USERPROFILE\.claude\skills\resolve-kit"
+```
+
+For Codex, copy `skills\resolve-kit` to `%USERPROFILE%\.agents\skills\resolve-kit` and add the `[mcp_servers.resolve-kit]` block from [mcp/README.md](mcp/README.md) to `%USERPROFILE%\.codex\config.toml`. Then ask:
+
+> *"Use resolve-kit to add Hinglish captions to `C:\clips\reel.mp4`, build a Shorts pack, QC it and tell me where the files are."*
 
 ## Screenshots
 
@@ -85,6 +129,16 @@ The same tools are still available from the command line as documented below.
 
 ## What's new
 
+- **2026-12-26 — v0.1.0: Agent Skill + local MCP server + README refresh**
+  - **Agent Skill:** `skills/resolve-kit/SKILL.md` follows the Agent Skills format (`name`,
+    `description`, `license`, `compatibility`, `metadata`) and teaches Claude Code, Codex or any
+    skill-aware agent when and how to run all 15 tools, with Resolve-free handoff notes.
+  - **Optional MCP server:** `mcp/resolve_kit_mcp.py` is a single-file, stdlib-only stdio MCP
+    server exposing `captions`, `autocut`, `reframe` and `qc` as local tools. No extra packages,
+    no uploads, no API keys; see `mcp/README.md` for Claude Code, Codex and generic client setup.
+  - **README + demo:** new Hinglish/Punjabi lead, three-step quick start, AI-agent section,
+    download link and an animated `docs/screenshots/demo.gif` built from the real screenshots
+    with `tools/make_demo_gif.py`.
 - **2026-12-23 — Edit Machine extras: audio in the bake, beat/cut anchors, shortcuts, 4 new presets**
   - **Retimed audio in baked ramps:** when the source clip has sound, **Bake ramped clip** now keeps
     it and retimes it along the same piecewise curve (`atrim` + pitch-preserving `atempo` + `concat`),
@@ -494,7 +548,10 @@ python tests\smoke_all.py --whisper-model tiny
 # 3. Studio app backend (optional sanity check)
 python -m py_compile app\server.py
 
-# 4. Live Resolve API test (creates + deletes a 'resolve_kit_smoke' project;
+# 4. Optional MCP wrapper tests (add --integration to run a real QC on tests\media\sample_main.mp4)
+python tests\test_mcp_wrapper.py
+
+# 5. Live Resolve API test (creates + deletes a 'resolve_kit_smoke' project;
 #    launches Resolve if closed and quits it again only in that case)
 python tests\resolve_live.py
 ```
