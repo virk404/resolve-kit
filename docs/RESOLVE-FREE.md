@@ -21,7 +21,7 @@ the free edition; you never need Studio.
 | Result | File | Bring it into Resolve free |
 |---|---|---|
 | Captions | `state/captions/<name>.srt` (or `--outdir`) | Import SRT to the Media Pool, drop it on a subtitle track |
-| Styled captions (62 looks, incl. animated) | `state/captions/<name>.<style>.ass`, `state/renders/` MP4 | Rendered file — the look is baked in. Keep the plain SRT on ST1 when you need editable text |
+| Styled captions (42 looks, incl. animated) | `state/captions/<name>.<style>.ass`, `state/renders/` MP4 | Rendered file — the look is baked in. Keep the plain SRT on ST1 when you need editable text |
 | Styled captions as Text+ | `kit_12` inside Resolve (`Workspace › Scripts`) | Editable in Resolve — native Text+ titles above V1 |
 | Speed ramp (Edit Machine) | `state/ramps/<name>_<preset>_<kf>kf[_reels]_<hash>.mp4` + `.edl` + `.json` | Rendered file — import the baked MP4 / EDL, or run `kit_13` for `RAMP` markers and native retime |
 | Rotoscope (SAM 2.1) | `Rotoscope/projects/<name>_<hash>/output/` alpha MOV, matte MP4, preview MP4 | Rendered files — import the alpha MOV over your clip on V2, or run `kit_14` |

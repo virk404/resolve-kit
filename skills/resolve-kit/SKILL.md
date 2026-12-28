@@ -5,7 +5,7 @@ license: MIT
 compatibility: Windows 10/11, Python 3.11+, ffmpeg on PATH, and DaVinci Resolve 21 (free edition works). Rotoscope needs PyTorch + SAM 2.1 checkpoints and is best with an NVIDIA GPU. First Whisper transcription downloads a local model.
 metadata:
   author: virk404
-  version: "0.1.2"
+  version: "0.1.3"
 ---
 
 # resolve-kit
@@ -65,7 +65,7 @@ python .\cli\captions.py --input "C:\clips\reel.mp4" --mode hinglish --style vir
 python .\cli\captions.py --input "C:\clips\reel.mp4" --mode hinglish --model small
 ```
 
-Useful optional flags: `--style <preset-id>` (e.g. `viral-glow-word`, `yellow-pop-caps`, `karaoke-pop`, `editorial-stack`), `--style-position lower|center|upper`, `--style-scale`, `--style-highlight`, `--style-base`, `--style-font`, `--words-per-cue`, `--outdir`, `--label`, `--shorts-style`, `--shorts-words 1-6`, `--no-ass`, `--model tiny|base|small|medium|large-v3`.
+Useful optional flags: `--style <preset-id>` (e.g. `viral-glow-word`, `yellow-pop-caps`, `karaoke-classic`, `cinema-gold`), `--style-position lower|center|upper`, `--style-scale`, `--style-highlight`, `--style-base`, `--style-font`, `--words-per-cue`, `--outdir`, `--label`, `--shorts-style`, `--shorts-words 1-6`, `--no-ass`, `--model tiny|base|small|medium|large-v3`.
 
 Outputs (default): `state\captions\<name>.srt`, `.vtt`, `.ass`, `.words.json`, and for `--style` a styled `.ass`; `--shorts` adds `<name>_shorts.zip` with a 1080×1920 ASS, short cues, VTT/SRT and transcript. `state\latest_captions.json` points at the latest files.
 

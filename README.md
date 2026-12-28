@@ -42,7 +42,7 @@ with `python tools\make_demo_gif.py` after changing the screenshots.
 | Check before posting | **Quality Check** | Loudness, black frames, freezes and caption overlaps in one report |
 | Export | **Export** | YouTube, Shorts and review presets — or trim silence and export in one go |
 | Finish a whole folder | **Batch** | Runs captions, cutting, reframing, checks and exports for every clip in a folder |
-| Change the caption look | **Style Studio** | 62 ready-made caption looks with live preview, 16:9 and 9:16, export styled ASS or burned MP4 |
+| Change the caption look | **Style Studio** | 42 ready-made caption looks with live preview, 16:9 and 9:16, export styled ASS or burned MP4 |
 | Run ResolveKit inside Resolve | **Resolve menu scripts** | Add captions, place subtitles, add markers and ramps from Workspace › Scripts |
 | Free up disk space | **Free up space** | See what old outputs and speech models use and clear them — your footage is never touched |
 
@@ -73,7 +73,7 @@ Everything else works without them.
 
 ![ResolveKit Studio — Home](docs/screenshots/overview.png)
 
-| Style Studio — 62 caption looks | Edit Machine — speed ramps, audio kept, beat/cut anchors |
+| Style Studio — 42 caption looks | Edit Machine — speed ramps, audio kept, beat/cut anchors |
 |---|---|
 | ![Style Studio](docs/screenshots/style-studio.png) | ![Edit Machine](docs/screenshots/edit-machine.png) |
 

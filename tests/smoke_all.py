@@ -703,7 +703,7 @@ def t_wizard():
 def t_styles():
     from lib import caption_styles as cs
     styles = cs.list_styles()
-    assert len(styles) >= 62, "expected 62 caption styles, got %d" % len(styles)
+    assert len(styles) == 42, "expected 42 caption styles, got %d" % len(styles)
     assert len(cs.CATEGORIES) >= 9, "expected 9 style collections"
     ids = [s["id"] for s in styles]
     assert len(ids) == len(set(ids)), "duplicate style ids"
@@ -732,43 +732,34 @@ def t_styles():
     assert fs(big) > fs(base), "scale override did not grow the font size"
     # animated collection: kinetic typography — real ASS motion tags + public motion metadata
     assert "Animated" in cs.CATEGORIES
-    animated_ids = ("crimson-card", "cream-broadsheet", "burgundy-editorial", "ceo-stack",
-                    "boxed-keyword", "tilted-tag", "serif-script", "one-word-swap",
-                    "ringed-word", "crimson-italic")
+    animated_ids = ("cream-broadsheet", "ceo-stack", "serif-script")
     for sid in animated_ids:
         assert cs.STYLE_BY_ID[sid]["category"] == "Animated", sid
         p = cs.public_style(cs.STYLE_BY_ID[sid])
         assert p["animated"] and p["motion"], sid
-    assert not cs.public_style(cs.STYLE_BY_ID["clean-white"])["animated"]
+    assert not cs.public_style(cs.STYLE_BY_ID["soft-shadow"])["animated"]
     assert cs.public_style(cs.STYLE_BY_ID["yellow-pop-caps"])["motion"] == "Slide up"
     assert "scramble-decode" not in cs.STYLE_BY_ID, "retired animated preset still registered"
+    for retired in ("crimson-card", "burgundy-editorial", "boxed-keyword", "tilted-tag",
+                    "one-word-swap", "ringed-word", "crimson-italic", "editorial-stack",
+                    "karaoke-pop", "highlight-box", "electric-cyan-glow", "sunset-pop",
+                    "marker-doodle", "clean-white", "podcast-bold", "magazine-serif",
+                    "terminal", "mono-caps", "fjalla-news", "viral-soft-slide"):
+        assert retired not in cs.STYLE_BY_ID, "removed style still registered: %s" % retired
     line_cues = cs.cues_from_words(words, layout="line", wpc=4)
     word_cues = cs.cues_from_words(words, layout="word", wpc=1)
-    # kinetic card + keyword box: full-frame vector card, scale pops, accumulating build
-    ass_card = cs.render_ass(line_cues, "crimson-card", width=1080, height=1920)
-    assert "\\p1" in ass_card and "m 0 0 l 1080 0 1080 1920 0 1920" in ass_card, "crimson card not drawn"
+    # kinetic paper card: full-frame vector card, scale pops, accumulating build
+    ass_card = cs.render_ass(line_cues, "cream-broadsheet", width=1080, height=1920)
+    assert "\\p1" in ass_card and "m 0 0 l 1080 0 1080 1920 0 1920" in ass_card, "cream card not drawn"
     assert "\\t(" in ass_card and "\\bord" in ass_card, "kinetic keyword pop tags missing"
-    assert ass_card.count("Dialogue:") > len(line_cues), "crimson card build not accumulating"
-    # tilted sticker plate: tilt on every event + hidden-fill backing copy on layer 0
-    ass_tag = cs.render_ass(line_cues, "tilted-tag", width=1080, height=1920)
-    assert "\\frz-3" in ass_tag and "\\1a&HFF&" in ass_tag, "tilted plate tags missing"
-    assert ass_tag.count("Dialogue:") >= 2 * len(words), "plate copy missing (expected 2 events per word)"
-    # one-word swap: springy twist per word
-    ass_swap = cs.render_ass(word_cues, "one-word-swap", width=1080, height=1920)
-    assert "\\frz3" in ass_swap and "\\fscx72" in ass_swap, "swap pop tags missing"
-    # ringed word: vector ellipse on its own layer under every word
-    ass_ring = cs.render_ass(word_cues, "ringed-word", width=1080, height=1920)
-    assert "\\p1" in ass_ring and "\\frz-5" in ass_ring, "hand-drawn ring missing"
-    assert ass_ring.count("Dialogue:") >= 2 * len(words), "ring layer missing (expected ring + word)"
+    assert ass_card.count("Dialogue:") > len(line_cues), "cream card build not accumulating"
     # mixed-font stacks keep their per-line families
     ass_ss = cs.render_ass(line_cues, "serif-script", width=1080, height=1920)
     assert "\\fnDM Serif Display" in ass_ss and "\\fnAlfa Slab One" in ass_ss and "\\fnKaushan Script" in ass_ss
-    ass_be = cs.render_ass(line_cues, "burgundy-editorial", width=1080, height=1920)
-    assert "\\fnDM Serif Display" in ass_be and "\\fnAnton" in ass_be and "\\fnBarlow Condensed" in ass_be
     ass_ceo = cs.render_ass(line_cues, "ceo-stack", width=1080, height=1920)
-    assert "\\fnAlfa Slab One" in ass_ceo and "\\fnBarlow Condensed" in ass_ceo
+    assert "\\fnAlfa Slab One" in ass_ceo and "\\fnBarlow Condensed" in ass_ceo and "\\fnDM Serif Display" in ass_ceo
     # deterministic output
-    assert cs.render_ass(line_cues, "crimson-card", width=1080, height=1920) == ass_card
+    assert cs.render_ass(line_cues, "cream-broadsheet", width=1080, height=1920) == ass_card
     ass_w = cs.render_ass(cs.cues_from_words(words, layout="word", wpc=1), "one-word-smash")
     assert ass_w.count("Dialogue:") >= len(words), "word layout collapsed cues"
     fonts = cs.font_choices()
@@ -789,7 +780,7 @@ def t_style_preview():
             "2\n00:00:01,200 --> 00:00:02,400\nMake every cut hit harder\n\n", encoding="utf-8")
     png = cp.thumb_file("viral-glow-word", text="Make every cut hit harder")
     assert Path(png).is_file() and Path(png).stat().st_size > 8000, "thumbnail not rendered"
-    for animated_style in ("crimson-card", "ringed-word"):
+    for animated_style in ("cream-broadsheet", "ceo-stack"):
         apng = cp.thumb_file(animated_style)
         assert Path(apng).is_file() and Path(apng).stat().st_size > 4000, "animated thumb missing: %s" % animated_style
     info = cp.generate_preview(MEDIA / "sample_main.mp4", style_id="yellow-pop-caps", duration=2.0,
@@ -798,7 +789,7 @@ def t_style_preview():
     mp4 = cp.previews_dir() / info["file"]
     assert mp4.is_file() and mp4.stat().st_size > 20000, "preview mp4 missing"
     assert info["duration"] == 2.0 and info["cues"] >= 1
-    burned = cp.render_full_video(MEDIA / "sample_main.mp4", "editorial-stack",
+    burned = cp.render_full_video(MEDIA / "sample_main.mp4", "cinema-gold",
                                   MEDIA / "out" / "styled_burn.mp4", text="Make every cut hit harder",
                                   duration=2.0, start=0.0, progress=None)
     bout = Path(burned["out"])
@@ -809,7 +800,7 @@ def t_style_preview():
     ap = Path(export["path"])
     assert ap.is_file() and "Dialogue:" in ap.read_text(encoding="utf-8")
     # reels ratio (9:16): portrait thumb 720x1280 + portrait preview
-    rpng = cp.thumb_file("crimson-card", ratio="9:16")
+    rpng = cp.thumb_file("cream-broadsheet", ratio="9:16")
     assert Path(rpng).is_file() and Path(rpng).stat().st_size > 4000, "reels thumb missing"
     from PIL import Image as _Img
     with _Img.open(rpng) as im:
@@ -845,14 +836,13 @@ def t_textplus():
     assert sp["font"] == "Impact" and sp["fallback_font"] and sp["want_font"] == "Anton"
     assert tp.resolve_font("Impact", installed=set()) == "Impact"
     assert tp.resolve_font("Poppins", installed={"Poppins"}) == "Poppins"
-    s2 = tp.make_spec("karaoke-pop", {"position": "upper", "scale": 1.4, "upper": "false"}, installed=set())
+    s2 = tp.make_spec("yellow-pop-caps", {"position": "upper", "scale": 1.4, "upper": "false"}, installed=set())
     assert s2["upper"] is False and s2["center_y"] > 0.6 and s2["size"] > 0.1
 
     # --- Fusion animation specs (expressions on Size / Alpha1)
     for sid, kind in (("viral-glow-word", "pop"), ("bubble-pop-word", "bounce"), ("pulse-word", "pulse"),
-                      ("crimson-card", "pop"), ("tilted-tag", "pop"), ("ceo-stack", "fade"),
-                      ("serif-script", "fade"), ("one-word-swap", "pop"), ("ringed-word", "pop"),
-                      ("typewriter", ""), ("clean-white", "")):
+                      ("cream-broadsheet", "pop"), ("ceo-stack", "fade"), ("serif-script", "fade"),
+                      ("typewriter", ""), ("soft-shadow", "")):
         aspec = tp.make_spec(sid, None, width=1080, height=1920, installed={"Impact", "Poppins", "Segoe UI", "Consolas"})
         assert aspec["animation"]["kind"] == kind, (sid, aspec["animation"], kind)
         exprs = tp.animation_exprs(kind, 0.1)
@@ -1077,7 +1067,7 @@ def t_textplus():
     env = dict(os.environ)
     run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=60, env=env)
     assert "[kit]" in (run.stdout + run.stderr), "kit_12 printed no [kit] status when Resolve is closed"
-    return "62 style specs (10 animated); %d-clip plan; fake-Resolve placement + Fusion anim ok" % len(clips)
+    return "42 style specs (3 animated); %d-clip plan; fake-Resolve placement + Fusion anim ok" % len(clips)
 
 
 def t_ramps():
@@ -2117,7 +2107,7 @@ def main():
     check("sample media", t_sample)
     check("formats (srt/ass/edl)", t_formats)
     check("cue building", t_cues)
-    check("caption styles (62 presets, 10 animated)", t_styles)
+    check("caption styles (42 presets, 3 animated)", t_styles)
     check("style previews (thumb/ASS/burn)", t_style_preview)
     check("styled Text+ captions (kit_12)", t_textplus)
     if args.skip_whisper:

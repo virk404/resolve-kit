@@ -26,7 +26,7 @@ MUTED = (158, 167, 180)
 
 SLIDES = [
     ("overview.png", "ResolveKit Studio", "16 local tools. One window. Zero cloud."),
-    ("style-studio.png", "Style Studio", "62 caption looks · Hinglish & Punjabi captions · 9:16 Shorts"),
+    ("style-studio.png", "Style Studio", "42 caption looks · Hinglish & Punjabi captions · 9:16 Shorts"),
     ("edit-machine.png", "Edit Machine", "16 speed-ramp presets · audio kept in sync · beat/cut snap"),
     ("rotoscope.png", "Rotoscope", "SAM 2.1 cutouts · multiple subjects · brush refine"),
     ("color.png", "Color", "8 bundled Looks LUTs · before/after split"),

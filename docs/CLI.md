@@ -35,10 +35,10 @@ python cli\captions.py --input video.mp4 --mode hinglish --shorts --shorts-words
 python cli\captions.py --input video.mp4 --mode hinglish --place  # ST1 placement is Studio-only
 python cli\download_model.py --model large-v3                     # download a speech model ahead of time
 
-# styled captions: burn a Style Studio look (62 presets, or --style-font / --style-scale / --style-position ...)
+# styled captions: burn a Style Studio look (42 presets, or --style-font / --style-scale / --style-position ...)
 python cli\render.py --input video.mp4 --style viral-glow-word                      # uses the latest transcript
-python cli\render.py --input video.mp4 --style karaoke-pop --text "Demo line here" --duration 6 --height 720
-python cli\render.py --input video.mp4 --style editorial-stack --srt state\captions\video.srt --out my_styled.mp4
+python cli\render.py --input video.mp4 --style yellow-pop-caps --text "Demo line here" --duration 6 --height 720
+python cli\render.py --input video.mp4 --style cinema-gold --srt state\captions\video.srt --out my_styled.mp4
 python cli\render.py --input video.mp4 --style viral-glow-word --ratio 9:16 --duration 6   # 9:16 reels preview
 
 # speed ramps (Edit Machine): bake a ramped MP4 (audio kept + retimed) + EDL/JSON into state\ramps
@@ -109,7 +109,7 @@ only listens locally, needs no extra packages beyond `requirements.txt`, and sim
   the DaVinci Resolve folder, with one button per fix: **Install menu scripts**,
   **Download speech model now**, **Find Resolve on this PC**, plus **Run full check**. Raw paths
   and versions sit under *Advanced details & files*.
-- **Style Studio** — 62 ready-made caption looks in 9 collections (Reel trends, Word by word,
+- **Style Studio** — 42 ready-made caption looks in 9 collections (Reel trends, Word by word,
   Karaoke, Bold & loud, Clean & minimal, Editorial, Fun & quirky, Typewriter & tech, Animated)
   with real ffmpeg-rendered thumbnails. Pick a look, choose the canvas ratio (**16:9** long-form
   or **9:16** reels — portrait thumbnails 720×1280, portrait preview and `.reels.ass` export),

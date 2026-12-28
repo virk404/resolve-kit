@@ -239,7 +239,7 @@
         '<div class="hero-icon">' + RK.icon('palette', 27) + '</div>' +
         '<div class="hero-copy"><div class="eyebrow">Create · Caption Style Studio</div>' +
         '<h1>Captions that stop the scroll.</h1>' +
-        '<p>' + styles().length + ' ready-made caption looks — viral glow words, yellow pop caps, editorial stacks, karaoke fills, typewriter and a motion-first Animated collection built on kinetic typography: colour-block cards, mixed serif/display/script stacks, keyword boxes that pop as each word lands, a tilted sticker plate, one huge word at a time swapping in place and a hand-drawn ring that snaps around the word. Preview any style on your own clip — animation plays live — fine-tune it, then export a styled ASS or burn it in. Every preview is rendered locally with ffmpeg.</p>' +
+        '<p>' + styles().length + ' ready-made caption looks — viral glow words, yellow pop caps, karaoke fills, bold and loud hooks, clean editorial serifs, fun scripts, typewriter and a compact Animated collection built on kinetic typography: paper cards and mixed serif/display/script stacks that build line by line. Preview any style on your own clip — animation plays live — fine-tune it, then export a styled ASS or burn it in. Every preview is rendered locally with ffmpeg.</p>' +
         '<div class="hero-tags"><span class="badge badge-accent">' + styles().length + ' styles · ' + cats.length + ' collections</span><span class="badge badge-cyan">' + animCount + ' with motion</span><span class="badge badge-cyan">Live preview on your clip</span><span class="badge badge-studio">Styled export = rendered file</span><span class="badge badge-ok">Editable path: SRT → Resolve ST1</span></div></div>' +
       '</section>';
 

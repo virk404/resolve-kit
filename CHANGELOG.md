@@ -2,6 +2,19 @@
 
 All notable changes to ResolveKit are listed here, newest first.
 
+## v0.1.3 — leaner Style Studio (2026-12-28)
+
+- **Style Studio now has 42 caption looks (was 62).** Removed 20 presets from the catalog:
+  Editorial Stack, Karaoke Pop, Highlight Box, Electric Cyan Glow, Sunset Pop, Marker Doodle,
+  Clean White, Podcast Bold, Magazine Serif, Terminal, Mono Caps, Fjalla News, Soft Slide,
+  Crimson Card, Burgundy Editorial, Boxed Keyword, Tilted Tag, One-Word Swap, Ringed Word and
+  Crimson Italic. The Animated collection keeps Cream Broadsheet, CEO Stack and Serif & Script.
+  Remaining looks are renumbered #1–#42; the 9 collections are unchanged.
+- **Old style IDs fall back safely.** A saved caption or config that still names a removed style
+  resolves to the default Viral Glow Word instead of failing. Reel Recipe's caption-style match
+  and the docs/tests now use the 42-look catalog.
+- **Refreshed Style Studio screenshot + demo GIF** showing the 42-look gallery.
+
 ## v0.1.2 — Reel Recipe (2026-12-28)
 
 - **New Reel Recipe page (Create › Reel Recipe).** Pick an Instagram Reel or short video you

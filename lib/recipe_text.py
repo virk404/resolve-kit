@@ -620,7 +620,7 @@ def _score_style(style: Dict[str, Any], feat: Dict[str, Any]) -> float:
     # Popularity / category priors (Reel trends are the default first pick).
     if style.get("category") == "Reel trends":
         score += 1.2
-    if style.get("id") in ("viral-glow-word", "yellow-pop-caps", "bold-white-block", "one-word-smash", "highlight-box", "karaoke-pop"):
+    if style.get("id") in ("viral-glow-word", "yellow-pop-caps", "bold-white-block", "one-word-smash"):
         score += 0.9
     if style.get("id") == "viral-glow-word" and layout_d == "word" and feat.get("anchor") == "center":
         score += 1.4
@@ -628,9 +628,9 @@ def _score_style(style: Dict[str, Any], feat: Dict[str, Any]) -> float:
         score += 0.6
     if style.get("id") == "yellow-pop-caps" and layout_d == "line" and dom == "yellow":
         score += 1.4
-    if style.get("id") == "highlight-box" and feat.get("box_bg"):
+    if style.get("id") in ("karaoke-tag", "typewriter") and feat.get("box_bg"):
         score += 1.5
-    if style.get("id") in ("serif-word-whisper", "clean-white", "minimal-caps", "podcast-bold", "documentary-serif", "soft-shadow") and not feat.get("upper"):
+    if style.get("id") in ("serif-word-whisper", "minimal-caps", "documentary-serif", "soft-shadow") and not feat.get("upper"):
         score += 0.5
     if hue_mode in ("kinetic", "underline") and not feat.get("box_bg"):
         score -= 0.6

@@ -3,7 +3,7 @@
   python cli/render.py --input video.mp4 --preset youtube
   python cli/render.py --input video.mp4 --autocut          (detect + render the cut)
   python cli/render.py --input video.mp4 --style viral-glow-word --out out.mp4
-  python cli/render.py --input video.mp4 --style karaoke-pop --text "demo line" --duration 6
+  python cli/render.py --input video.mp4 --style yellow-pop-caps --text "demo line" --duration 6
   python cli/render.py --input video.mp4 --subs captions.viral-glow-word.ass --out out.mp4
   python cli/render.py --version --note "before grade"      (Resolve snapshot)
 """

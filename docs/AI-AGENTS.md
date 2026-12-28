@@ -44,7 +44,7 @@ For Codex, copy `skills\resolve-kit` to `%USERPROFILE%\.agents\skills\resolve-ki
 
 - **Keep IDs stable.** Tool names, CLI flags, JSON keys, route names, preset IDs and caption
   style IDs are part of the public surface. Change display copy freely; never rename an internal
-  ID. There are **52 static caption presets + 10 animated** (62 looks) and 16 speed-ramp presets
+  ID. There are **39 static caption presets + 3 animated** (42 looks) and 16 speed-ramp presets
   (the original 12 IDs stay valid).
 - **Plain language in the UI, plain names for people.** The default UI mode is Simple
   (`rk_mode_v1` in `localStorage`); technical fields are tagged `adv` in `tools*.js` /
