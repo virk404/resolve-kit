@@ -681,7 +681,7 @@
         '<div class="em-head-copy">' +
           '<div class="eyebrow">Create · Speed ramps</div>' +
           '<h1>Edit Machine</h1>' +
-          '<p>Shape speed with keyframe curves, bake the ramp offline with ffmpeg, then finish in Resolve with the baked clip, EDL and <code>kit_13</code>.</p>' +
+          '<p>Draw a speed curve with keyframes, bake the ramped clip with its audio kept in step, then finish in Resolve with the baked clip, EDL and <code>kit_13</code>.</p>' +
         '</div>' +
         '<div class="em-head-stats">' +
           '<div class="em-stat"><span>Source</span><strong id="emStatSrc">—</strong></div>' +
@@ -728,7 +728,7 @@
             '</div>' +
           '</section>' +
           '<section class="panel em-card em-actions-card">' +
-            '<div class="em-card-head"><div><div class="eyebrow">Output</div><h2>Bake &amp; plan</h2></div></div>' +
+            '<div class="em-card-head"><div><div class="eyebrow">Output</div><h2>Save the ramp</h2></div></div>' +
             '<div class="em-actions">' +
               '<div class="em-bake-row">' +
                 '<button type="button" class="btn btn-primary btn-lg" id="emBakeBtn" data-action="em-bake">' + icon('play', 16) + '<span>Bake ramped clip</span></button>' +
@@ -740,7 +740,7 @@
               '</div>' +
               '<div class="em-status" id="emStatus" role="status"></div>' +
               '<div class="em-cmd" id="emCmd" aria-label="ffmpeg command preview"></div>' +
-              '<div class="em-hint"><strong>Offline bake</strong> writes a rendered MP4 — audio is retimed with the ramp when the source has sound (uncheck <em>Keep audio</em> for video-only). <strong>Save plan</strong> writes JSON + EDL for <code>kit_13</code> inside Resolve.</div>' +
+              '<div class="em-hint"><strong>Bake</strong> makes a real MP4 — the sound is sped up or slowed with the ramp when the source has audio (uncheck <em>Keep audio</em> for a silent video). <strong>Save plan for Resolve</strong> writes the plan + EDL for <code>kit_13</code> inside Resolve without rendering.</div>' +
             '</div>' +
           '</section>' +
         '</aside>' +

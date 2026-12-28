@@ -5,7 +5,7 @@ bundled sample clips. Nothing is a mockup.
 
 | File | What it shows | Size |
 |---|---|---|
-| `overview.png` | Studio overview: disk footprint, Whisper cache, suggested start-to-finish path | 1440×480 |
+| `overview.png` | Home ("Start here"): goal picker, readiness card with Fix links, recent runs, more tools | 1440x1000 |
 | `style-studio.png` | Style Studio with Hinglish captions and caption looks | 1440×1000 |
 | `edit-machine.png` | Edit Machine speed-ramp graph, anchors and bake controls | 1440×1000 |
 | `rotoscope.png` | Rotoscope result on a beach-walk clip | 1440×1000 |
@@ -28,8 +28,8 @@ destination. The script has no network access and uses fonts bundled in `fonts/`
 
 - Run the studio from the suite folder and use **relative sample paths** (`samples\...`) in every
   input field, never a path containing your Windows username or personal folders.
-- Use a browser window wide enough for the 3-column layouts; the page screenshots are 1440×1000
-  and the overview strip is 1440×480.
+- Use a browser window wide enough for the 3-column layouts; the page screenshots are 1440x1000.
+  Capture Home (`#overview`) in Simple mode with the readiness card in its default state.
 - Use footage you are allowed to publish (the README screenshots use free stock clips from
   Mixkit). Clips are local samples and are not committed to this repository.
 - Before committing, check that no screenshot shows a real name, email, API key, local user

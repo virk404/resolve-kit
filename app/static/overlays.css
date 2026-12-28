@@ -159,6 +159,8 @@
   .tool-layout { grid-template-columns: 1fr; }
   .run-card { position: static; }
   .home-lower { grid-template-columns: 1fr; }
+  .home-cols { grid-template-columns: 1fr; }
+  .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1020px) {
   .app { grid-template-columns: minmax(0, 1fr); }
@@ -201,6 +203,10 @@
   .info-row { flex-direction: column; gap: 3px; }
   .info-val { text-align: left; }
   .clean-meta { min-width: 58px; }
+  .hero-start { padding: 22px 18px; border-radius: 16px; }
+  .goal-grid { grid-template-columns: 1fr; }
+  .setup-card { flex-wrap: wrap; }
+  .setup-side { flex-direction: row; flex-wrap: wrap; width: 100%; align-items: center; padding-left: 54px; }
 }
 @media (max-width: 520px) {
   .choice-grid, .choice-grid.cols-2, .choice-grid.cols-3, .stage-grid { grid-template-columns: 1fr; }

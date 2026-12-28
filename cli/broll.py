@@ -2,7 +2,7 @@
 
   python cli/broll.py --words state/captions/x.words.json --library D:\\Broll
   python cli/broll.py --words ... --library ... --sheets
-  python cli/broll.py --lower-third "virk404::Editor" --png lower.png
+  python cli/broll.py --lower-third "Ava::Editor" --png lower.png
   python cli/broll.py --burn video.mp4 --png lower.png --start 2 --end 7 --out out.mp4
 """
 

@@ -11,12 +11,12 @@
      AUDIO FX
      ====================================================================== */
   RK.toolDefs.audiofx = {
-    title: 'Audio FX', group: 'Cut & finish', icon: 'audiofx', tool: 'audiofx',
-    eyebrow: 'Cut & finish · Audio FX', heading: 'Broadcast-clean sound, one click.',
-    blurb: 'Denoise and loudness-normalise dialogue, duck music under a voice, or pull beat timestamps for marker-perfect cuts. Every bit of processing runs locally with ffmpeg.',
-    tags: ['Denoise + loudnorm', 'Voice-over ducking', 'Beat detection'],
-    formTitle: 'Audio task', formDesc: 'Pick a job. Each one writes its result into state\\audio.',
-    readyHint: 'Outputs land in state\\audio.',
+    title: 'Audio Clean-up', group: 'Cut & finish', icon: 'audiofx', tool: 'audiofx',
+    eyebrow: 'Cut & finish · Audio Clean-up', heading: 'Clean, clear sound in one click.',
+    blurb: 'Remove background hiss and even out loudness, turn music down whenever someone speaks, or find the beats in a track. Everything is processed on this PC.',
+    tags: ['Noise removal + loudness', 'Voice-over ducking', 'Beat finder'],
+    formTitle: 'What do you want to fix?', formDesc: 'Pick a job. Each one saves its result into state\\audio.',
+    readyHint: 'Audio files land in state\\audio.',
     readyTarget: 'audio',
     defaults: function () { return { tab: 'clean' }; },
     form: function (view) {
@@ -32,7 +32,7 @@
           id: 'af-input', label: 'Voice clip', kind: 'file', filter: 'media', required: true, chips: 'media',
           placeholder: 'C:\\Videos\\interview.wav', hint: 'Video or audio with dialogue.'
         });
-        h += RK.segField(view, {
+        h += '<div class="rk-adv">' + RK.segField(view, {
           id: 'af-denoise', label: 'Denoiser', wide: true,
           options: [
             { value: '', label: 'Default (config)' },
@@ -40,9 +40,9 @@
             { value: 'arnndn', label: 'RNN arnndn' }
           ],
           hint: 'The default comes from config.json. RNN uses the std.rnnn model listed in your config.'
-        });
+        }) + '</div>';
         h += RK.pathField(view, {
-          id: 'af-out', label: 'Output file', kind: 'save', filter: 'audio',
+          id: 'af-out', label: 'Save to (optional)', kind: 'save', filter: 'audio', adv: true,
           placeholder: 'state\\audio\\<clip>_clean.wav (default)', hint: 'Leave empty for the default name in <code>state\\audio</code>.'
         });
         h += RK.note('', 'Runs noise reduction and two-pass loudness normalisation to the target LUFS and true-peak ceiling set in <code>config.json</code>.');
@@ -56,7 +56,7 @@
           placeholder: 'C:\\Videos\\music.wav', hint: 'Automatically turns down whenever the voice is speaking.'
         });
         h += RK.pathField(view, {
-          id: 'dk-out', label: 'Output file', kind: 'save', filter: 'audio',
+          id: 'dk-out', label: 'Save to (optional)', kind: 'save', filter: 'audio', adv: true,
           placeholder: 'state\\audio\\ducked.wav (default)', hint: 'Leave empty for the default name in <code>state\\audio</code>.'
         });
         h += RK.note('', 'Mixes voice and music with a <strong>sidechain-style duck</strong> so speech always stays clear.');
@@ -66,7 +66,7 @@
           placeholder: 'C:\\Videos\\music-video.mp4', hint: 'Video or audio with a steady beat.'
         });
         h += RK.toggleRow(view, {
-          id: 'bt-markers', title: 'Add BEAT markers to the open timeline', badge: 'Studio only',
+          id: 'bt-markers', title: 'Add BEAT markers to the open timeline', badge: 'Studio only', adv: true,
           hint: 'Needs the external Resolve API (Studio). On free, use the exported CSV to place cuts in Resolve.'
         });
         h += RK.note('', 'Writes a beat timestamp CSV into <code>state\\audio</code> and prints the estimated tempo.');
@@ -104,7 +104,7 @@
     label: function (view) {
       const tab = RK.fv(view, 'tab', 'clean');
       const src = tab === 'clean' ? RK.fv(view, 'af-input') : tab === 'duck' ? RK.fv(view, 'dk-voice') : RK.fv(view, 'bt-input');
-      return 'Audio FX · ' + (tab === 'clean' ? 'Clean' : tab === 'duck' ? 'Duck' : 'Beats') + ' · ' + (RK.basename(src) || 'clip');
+      return 'Audio Clean-up · ' + (tab === 'clean' ? 'Clean' : tab === 'duck' ? 'Duck' : 'Beats') + ' · ' + (RK.basename(src) || 'clip');
     },
     outputs: function () { return [{ label: 'Audio output', target: 'audio', icon: 'audiofx' }]; }
   };
@@ -114,19 +114,19 @@
      ====================================================================== */
   RK.toolDefs.color = {
     title: 'Color', group: 'Cut & finish', icon: 'color', tool: 'color',
-    eyebrow: 'Cut & finish · Color', heading: 'Know your footage. Grade it fast.',
-    blurb: 'Read exposure and colour stats for any clip, apply a creative LUT to a single file, or batch-grade a whole folder of footage with the same look.',
-    tags: ['Clip stats', 'LUT grading', 'Batch folder grade'],
-    formTitle: 'Color task', formDesc: 'Stats are measured from the clip; LUT looks are baked in with ffmpeg. Nothing is uploaded.',
+    eyebrow: 'Cut & finish · Color', heading: 'See the look. Grade it fast.',
+    blurb: 'Read the brightness and colour of any clip, apply a cinematic look (a LUT file) to one video, or give a whole folder of clips the same look.',
+    tags: ['Clip info', 'Looks / LUT grading', 'Whole folder grade'],
+    formTitle: 'What do you want to do?', formDesc: 'Clip info is measured on this PC; looks are baked into the video with ffmpeg. Nothing is uploaded.',
     readyHint: 'Results land in state\\color.',
     readyTarget: 'color',
     defaults: function () { return { tab: 'stats' }; },
     form: function (view) {
       const tab = RK.fv(view, 'tab', 'stats');
       let h = RK.tabsBar(view, [
-        { key: 'stats', label: 'Clip stats', icon: 'eye' },
-        { key: 'lut', label: 'Apply LUT', icon: 'color' },
-        { key: 'batch', label: 'Batch folder', icon: 'layers' }
+        { key: 'stats', label: 'Clip info', icon: 'eye' },
+        { key: 'lut', label: 'Apply a look', icon: 'color' },
+        { key: 'batch', label: 'Whole folder', icon: 'layers' }
       ], tab);
       h += '<div class="tab-pane">';
       if (tab === 'stats') {
@@ -146,7 +146,7 @@
           placeholder: 'C:\\Downloads\\look.cube', hint: 'Pick a built-in look above (it fills this path) or browse a .cube, .3dl or .look file on this PC.'
         });
         h += RK.pathField(view, {
-          id: 'clu-out', label: 'Output file', kind: 'save', filter: 'video',
+          id: 'clu-out', label: 'Save to (optional)', kind: 'save', filter: 'video', adv: true,
           placeholder: 'state\\color\\<clip>_graded.mp4 (default)', hint: 'Leave empty for the default name in <code>state\\color</code>.'
         });
       } else {
@@ -202,10 +202,10 @@
      ====================================================================== */
   RK.toolDefs.broll = {
     title: 'B-roll', group: 'Cut & finish', icon: 'broll', tool: 'broll',
-    eyebrow: 'Cut & finish · B-roll & titles', heading: 'B-roll that matches the words.',
-    blurb: 'Index a folder of B-roll and match it to keywords from your transcript — or generate a crisp lower-third title card and burn it onto a clip, in one pass.',
+    eyebrow: 'Cut & finish · B-roll & titles', heading: 'B-roll that matches your words.',
+    blurb: 'Match clips from your own B-roll folder to the words in your transcript — or make a clean lower-third name card (and optionally burn it onto a clip).',
     tags: ['Keyword matching', 'Contact sheets', 'Lower-third titles'],
-    formTitle: 'B-roll studio', formDesc: 'Match clips from your own library, or design a lower third. Everything stays on this PC.',
+    formTitle: 'B-roll & titles', formDesc: 'Match clips from your own library, or design a lower third. Everything stays on this PC.',
     readyHint: 'Matches, sheets and titles land in state\\broll.',
     readyTarget: 'broll',
     defaults: function () { return { tab: 'match' }; },
@@ -227,7 +227,7 @@
           hint: 'Folder of clips indexed by file name and metadata.'
         });
         h += '<div class="field-grid">';
-        h += RK.numField(view, { id: 'bm-max', label: 'Matches per keyword', placeholder: '4', min: 1, max: 20, step: 1, hint: 'Top candidates kept for each keyword.' });
+        h += RK.numField(view, { id: 'bm-max', label: 'Matches per keyword', placeholder: '4', min: 1, max: 20, step: 1, adv: true, hint: 'Top candidates kept for each keyword.' });
         h += '<div class="field"></div>';
         h += '</div>';
         h += RK.toggleRow(view, { id: 'bm-sheets', title: 'Build contact sheets', hint: 'One 3×3 preview sheet per top candidate is saved in state\\broll\\sheets.' });
@@ -236,7 +236,7 @@
         h += RK.textField(view, { id: 'lt-title', label: 'Title', required: true, placeholder: 'Aarav Sharma', maxlength: 80, hint: 'Big bold name on the first line.' });
         h += RK.textField(view, { id: 'lt-sub', label: 'Subtitle', placeholder: 'Video Editor · Mumbai (optional)', maxlength: 100, hint: 'Leave empty for a title-only card.' });
         h += RK.pathField(view, {
-          id: 'lt-png', label: 'PNG output', kind: 'save', filter: 'any',
+          id: 'lt-png', label: 'Save image to (optional)', kind: 'save', filter: 'any', adv: true,
           placeholder: 'state\\broll\\lower_third.png (default)', hint: 'Transparent PNG of the title card.'
         });
         h += RK.toggleRow(view, { id: 'lt-burn', title: 'Burn into a clip', hint: 'Overlays the PNG on a video between the start and end times.' });
@@ -250,7 +250,7 @@
           h += RK.numField(view, { id: 'lt-end', label: 'End (s)', placeholder: '6.0', min: 0, step: 0.1, hint: 'When the title disappears.' });
           h += '</div>';
           h += RK.pathField(view, {
-            id: 'lt-out', label: 'Burned video output', kind: 'save', filter: 'video', required: true,
+            id: 'lt-out', label: 'Save video to', kind: 'save', filter: 'video', required: true, adv: true,
             placeholder: 'state\\broll\\lower_third_demo.mp4', hint: 'Required when burning. Use an .mp4 path.'
           });
         }
@@ -309,12 +309,12 @@
      QC REPORT
      ====================================================================== */
   RK.toolDefs.qc = {
-    title: 'QC Report', group: 'Cut & finish', icon: 'qc', tool: 'qc',
-    eyebrow: 'Cut & finish · QC', heading: 'Catch problems before upload.',
-    blurb: 'Runs an automated quality audit on a clip — black frames, frozen video, dead audio, loudness and peak levels — and checks subtitles for timing and readability when you supply an SRT.',
-    tags: ['Black frame & freeze detect', 'Loudness check', 'Subtitle sanity'],
-    formTitle: 'What gets audited', formDesc: 'Pick a clip and, optionally, its SRT. The report is saved in state\\reports.',
-    readyHint: 'The QC report lands in state\\reports.',
+    title: 'Quality Check', group: 'Cut & finish', icon: 'qc', tool: 'qc',
+    eyebrow: 'Cut & finish · Quality Check', heading: 'Catch problems before you upload.',
+    blurb: 'Checks a video for black frames, frozen picture, silent audio and loudness problems — and checks subtitle timing and reading speed if you add your SRT file.',
+    tags: ['Black frames & freezes', 'Loudness check', 'Subtitle timing'],
+    formTitle: 'What should we check?', formDesc: 'Pick a video and, if you have one, its subtitle file. The report is saved in state\\reports.',
+    readyHint: 'The report lands in state\\reports.',
     readyTarget: 'reports',
     defaults: function () { return {}; },
     form: function (view) {
@@ -327,7 +327,7 @@
         id: 'qc-srt', label: 'Subtitle file (optional)', kind: 'file', filter: 'srt', chips: 'srt',
         placeholder: 'state\\captions\\final_cut.srt', hint: 'Add a matching SRT to check cue timing, overlaps and reading speed.'
       });
-      h += RK.note('', 'The console prints a pass/fail checklist and every finding; the full report is saved under <code>state\\reports</code>.');
+      h += RK.note('', 'You get a plain pass/fail checklist in the output; the full report is saved under <code>state\\reports</code>.');
       return h;
     },
     args: function (view) {
@@ -339,8 +339,8 @@
       if (!num(RK.fv(view, 'qc-input'))) return { ok: false, msg: 'Choose a clip to inspect.', field: 'qc-input' };
       return { ok: true };
     },
-    label: function (view) { return 'QC · ' + (RK.basename(RK.fv(view, 'qc-input')) || 'clip'); },
-    outputs: function () { return [{ label: 'QC reports', target: 'reports', icon: 'qc' }]; }
+    label: function (view) { return 'Quality Check · ' + (RK.basename(RK.fv(view, 'qc-input')) || 'clip'); },
+    outputs: function () { return [{ label: 'Quality reports', target: 'reports', icon: 'qc' }]; }
   };
 
   /* ======================================================================
@@ -354,20 +354,20 @@
   function presetName(v) { return v === 'shorts' ? 'Shorts' : v === 'review' ? 'Review' : 'YouTube'; }
 
   RK.toolDefs.render = {
-    title: 'Render', group: 'Cut & finish', icon: 'render', tool: 'render',
-    eyebrow: 'Cut & finish · Render', heading: 'Deliver in the right format.',
-    blurb: 'Export YouTube, Shorts and quick review renders with tuned H.264 settings, or render an autocut in a single pass. You can also snapshot the open Resolve timeline as a new version.',
-    tags: ['YouTube · Shorts · Review', 'One-pass autocut render', 'Studio version snapshots'],
-    formTitle: 'Render job', formDesc: 'Choose a preset and a source clip. Renders are written into state\\renders.',
-    readyHint: 'Renders land in state\\renders.',
+    title: 'Export', group: 'Cut & finish', icon: 'render', tool: 'render',
+    eyebrow: 'Cut & finish · Export', heading: 'Export for YouTube, Shorts or review.',
+    blurb: 'One click gives you a properly encoded MP4 for YouTube, for Shorts/Reels, or a small copy to send for feedback. You can also trim the silence and export in a single pass.',
+    tags: ['YouTube · Shorts · Review', 'Trim + export in one pass', 'Studio version snapshots'],
+    formTitle: 'What are we exporting?', formDesc: 'Choose a preset and your clip. Exported videos are written into state\\renders.',
+    readyHint: 'Exported videos land in state\\renders.',
     readyTarget: 'renders',
     defaults: function () { return { tab: 'preset', 'r-preset': 'youtube', 'ra-preset': 'youtube' }; },
     form: function (view) {
       const tab = RK.fv(view, 'tab', 'preset');
       let h = RK.tabsBar(view, [
-        { key: 'preset', label: 'Preset render', icon: 'render' },
-        { key: 'autocut', label: 'Autocut + render', icon: 'autocut' },
-        { key: 'version', label: 'Version snapshot', icon: 'history' }
+        { key: 'preset', label: 'Export a video', icon: 'render' },
+        { key: 'autocut', label: 'Trim silence + export', icon: 'autocut' },
+        { key: 'version', label: 'Save a version', icon: 'history' }
       ], tab);
       h += '<div class="tab-pane">';
       if (tab === 'preset') {
@@ -378,7 +378,7 @@
         });
         h += RK.choiceField(view, { id: 'r-preset', label: 'Delivery preset', cols: 3, options: RENDER_PRESETS });
         h += RK.pathField(view, {
-          id: 'r-out', label: 'Output file', kind: 'save', filter: 'video',
+          id: 'r-out', label: 'Save to (optional)', kind: 'save', filter: 'video', adv: true,
           placeholder: 'state\\renders\\<clip>_' + preset + '.mp4 (default)', hint: 'Leave empty for the default name in <code>state\\renders</code>.'
         });
       } else if (tab === 'autocut') {
@@ -389,7 +389,7 @@
         });
         h += RK.choiceField(view, { id: 'ra-preset', label: 'Delivery preset', cols: 3, options: RENDER_PRESETS });
         h += RK.pathField(view, {
-          id: 'ra-out', label: 'Output file', kind: 'save', filter: 'video',
+          id: 'ra-out', label: 'Save to (optional)', kind: 'save', filter: 'video', adv: true,
           placeholder: 'state\\renders\\<clip>_cut_' + preset + '.mp4 (default)', hint: 'Leave empty for the default name in <code>state\\renders</code>.'
         });
         h += RK.note('', 'Detects silent gaps and renders only the kept segments in one pass — no EDL import needed.');
@@ -427,11 +427,11 @@
     label: function (view) {
       const tab = RK.fv(view, 'tab', 'preset');
       const src = tab === 'preset' ? RK.fv(view, 'r-input') : tab === 'autocut' ? RK.fv(view, 'ra-input') : 'timeline';
-      return 'Render · ' + (tab === 'preset' ? presetName(RK.fv(view, 'r-preset', 'youtube')) : tab === 'autocut' ? 'Autocut' : 'Version snapshot') + ' · ' + (RK.basename(src) || 'clip');
+      return 'Export · ' + (tab === 'preset' ? presetName(RK.fv(view, 'r-preset', 'youtube')) : tab === 'autocut' ? 'Trim + export' : 'Version snapshot') + ' · ' + (RK.basename(src) || 'clip');
     },
     outputs: function (args) {
       if (args.indexOf('--version') !== -1) return [{ label: 'Version snapshots', target: 'versions', icon: 'history' }];
-      return [{ label: 'Renders folder', target: 'renders', icon: 'render' }];
+      return [{ label: 'Exported videos', target: 'renders', icon: 'render' }];
     }
   };
 
@@ -439,21 +439,21 @@
      WIZARD
      ====================================================================== */
   const STAGES = [
-    { key: 'ingest', name: 'Ingest', sub: 'Organise + normalise sources', icon: 'download' },
-    { key: 'captions', name: 'Captions', sub: 'Transcribe locally', icon: 'captions' },
-    { key: 'autocut', name: 'AutoCut', sub: 'Trim silence', icon: 'autocut' },
-    { key: 'variants', name: 'Variants', sub: 'Reframe the cuts', icon: 'reframe' },
-    { key: 'qc', name: 'QC', sub: 'Audit every output', icon: 'qc' },
-    { key: 'render', name: 'Render', sub: 'Final exports', icon: 'render' }
+    { key: 'ingest', name: 'Prepare', sub: 'Organise the clips', icon: 'download' },
+    { key: 'captions', name: 'Captions', sub: 'Make subtitles', icon: 'captions' },
+    { key: 'autocut', name: 'AutoCut', sub: 'Trim the silence', icon: 'autocut' },
+    { key: 'variants', name: 'Reframe', sub: 'Vertical + social cuts', icon: 'reframe' },
+    { key: 'qc', name: 'Quality Check', sub: 'Catch problems', icon: 'qc' },
+    { key: 'render', name: 'Export', sub: 'Final videos', icon: 'render' }
   ];
 
   RK.toolDefs.wizard = {
-    title: 'Wizard', group: 'Automate', icon: 'wizard', tool: 'wizard',
-    eyebrow: 'Automate · Wizard', heading: 'A whole folder, finished in one run.',
-    blurb: 'Point at a folder of raw clips and let the wizard chain the pipeline: ingest, captions, autocut, reframe variants, QC and final renders. Run a dry run first to see the plan.',
-    tags: ['6-stage pipeline', 'Folder in → deliverables out', 'Dry run supported'],
-    formTitle: 'Pipeline setup', formDesc: 'Select the folder and the stages you want. Everything runs in order as one job.',
-    readyHint: 'The pipeline tree lands in state\\wizard.',
+    title: 'Batch', group: 'Batch', icon: 'wizard', tool: 'wizard',
+    eyebrow: 'Batch · Whole folder', heading: 'A whole folder, finished in one run.',
+    blurb: 'Point Batch at a folder of raw clips and it runs the whole pipeline for you: prepare, captions, autocut, reframe, quality check and export. Try a dry run first to see the plan without changing anything.',
+    tags: ['6-stage pipeline', 'Folder in → finished videos out', 'Dry run supported'],
+    formTitle: 'What should Batch process?', formDesc: 'Choose the folder and the stages you want. Everything runs in order as one job.',
+    readyHint: 'Batch output lands in state\\wizard.',
     readyTarget: 'wizard',
     defaults: function () {
       return { 'stage-ingest': '1', 'stage-captions': '1', 'stage-autocut': '1', 'stage-variants': '1', 'stage-qc': '1', 'stage-render': '1', 'wz-mode': 'auto' };
@@ -476,9 +476,9 @@
         ], hint: 'Used by the captions stage for every clip in the folder.'
       });
       h += '<div class="field-grid">';
-      h += RK.modelSelect(view, { id: 'wz-model', label: 'Whisper model', hint: 'Cached models run offline.' });
+      h += RK.modelSelect(view, { id: 'wz-model', label: RK.isAdvanced() ? 'Whisper model' : 'Caption accuracy', hint: 'Cached models run offline.' });
       h += RK.textField(view, {
-        id: 'wz-project', label: 'Resolve project name', placeholder: 'resolve_kit_wizard (optional)', badge: 'Studio only',
+        id: 'wz-project', label: 'Resolve project name', placeholder: 'resolve_kit_wizard (optional)', badge: 'Studio only', adv: true,
         hint: 'Creates or uses a Resolve project. Safe to leave empty on free.'
       });
       h += '</div>';
@@ -505,63 +505,35 @@
       return { ok: true };
     },
     label: function (view) {
-      return 'Wizard · ' + (RK.basename(RK.fv(view, 'wz-folder')) || 'folder') + (RK.fc(view, 'wz-dry') ? ' · dry run' : '');
+      return 'Batch · ' + (RK.basename(RK.fv(view, 'wz-folder')) || 'folder') + (RK.fc(view, 'wz-dry') ? ' · dry run' : '');
     },
     outputs: function (args) {
       if (args.indexOf('--dry-run') !== -1) return [];
       return [
-        { label: 'Wizard output', target: 'wizard', icon: 'wizard' },
-        { label: 'Renders', target: 'renders', icon: 'render' }
+        { label: 'Batch output', target: 'wizard', icon: 'wizard' },
+        { label: 'Exported videos', target: 'renders', icon: 'render' }
       ];
     }
   };
 
   /* ======================================================================
-     SETUP CHECK
+     SETUP & HELP  (custom-rendered by RK.renderSetup in views.js)
      ====================================================================== */
   RK.toolDefs.setup = {
-    title: 'Setup Check', group: 'System', icon: 'setup', tool: 'setup_check',
-    eyebrow: 'System · Readiness', heading: 'Make sure everything is wired up.',
-    blurb: 'Checks Python, ffmpeg, Whisper, the Resolve install, script deployment and the local server — then prints a clear pass/fail list so you know what to fix before a real run.',
-    tags: ['Python · ffmpeg · Whisper', 'Resolve paths', 'Scripts deployed'],
-    formTitle: 'Your installation', formDesc: 'A live snapshot from the local server. Press Run to execute the full readiness check.',
-    readyHint: 'The full checklist prints in the console.',
+    title: 'Setup & Help', group: 'Start', icon: 'setup', tool: 'setup_check',
+    eyebrow: 'Start · Setup & Help', heading: 'Set up once. Then just edit.',
+    blurb: 'Three quick checks — the video engine, the Resolve menu scripts and the speech model. Fix anything marked “to do”, then run the full check to see the raw report.',
+    tags: ['Video engine', 'Resolve menu scripts', 'Speech model'],
+    runLabel: 'Run full check',
+    formTitle: 'Setup & Help', formDesc: 'Everything you need to get ResolveKit working on this PC.',
+    readyHint: 'Press Run full check to print the detailed report in the output box.',
     defaults: function () { return {}; },
     form: function () {
-      const m = meta();
-      const scripts = m.scripts || [];
-      const deployed = scripts.filter(function (s) { return s.deployed; }).length;
-      const models = m.models_cached || [];
-      const rows = [
-        ['Python', m.python_version + ' · ' + RK.maskHome(m.python || '')],
-        ['Suite root', RK.maskHome(m.suite_root) || '—'],
-        ['State folder', RK.maskHome(m.state_dir) || '—'],
-        ['Resolve install', RK.maskHome((m.config && m.config.resolve_install_dir) || '') || 'Not configured'],
-        ['Resolve status', m.resolve_running ? 'Running' : 'Not running'],
-        ['Scripts deployed', deployed + ' of ' + scripts.length + ' menu scripts', deployed === scripts.length && scripts.length ? 'ok' : 'off'],
-        ['Whisper models', models.length ? models.map(function (s) { return String(s).replace(/^.*\//, ''); }).join(', ') : 'None cached yet'],
-        ['Local app', (typeof location !== 'undefined' ? location.origin : 'http://127.0.0.1:8765')]
-      ];
-      let h = '<div class="info-list">';
-      rows.forEach(function (r) {
-        h += '<div class="info-row"><div class="info-key">' + RK.esc(r[0]) + '</div><div class="info-val ' + (r[2] || '') + '">' + RK.esc(r[1]) + '</div></div>';
-      });
-      h += '</div>';
-      h += '<div class="note-banner ' + (deployed === scripts.length && scripts.length ? '' : 'warn') + '">' + RK.icon(deployed === scripts.length ? 'info' : 'alert', 16) +
-        '<div>' + (deployed === scripts.length && scripts.length
-          ? '<strong>All menu scripts are deployed.</strong> Inside Resolve open <code>Workspace › Scripts</code> to run them.'
-          : '<strong>Some menu scripts are not deployed yet.</strong> Press “Redeploy scripts” below, then restart Resolve or reopen the Scripts menu.') + '</div></div>';
-      h += '<div class="setup-actions">' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="config">' + RK.icon('file', 14) + 'Open config.json</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="readme">' + RK.icon('file', 14) + 'Open README</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="scripts">' + RK.icon('folder', 14) + 'Open scripts folder</button>' +
-        '<button type="button" class="btn btn-soft btn-sm" data-action="redeploy">' + RK.icon('refresh', 14) + 'Redeploy scripts</button>' +
-      '</div>';
-      return h;
+      return RK.note('', 'Use the buttons on this page to finish setup. Press <strong>Run check</strong> for the full report.');
     },
     args: function () { return []; },
     validate: function () { return { ok: true }; },
-    label: function () { return 'Setup Check'; },
+    label: function () { return 'Setup & Help check'; },
     outputs: function () { return []; }
   };
 })(window.RK);

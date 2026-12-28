@@ -18,6 +18,7 @@
     paletteOpen: false,
     palette: { all: [], items: [], index: 0 },
     redeploying: false,
+    showDetails: false,
     tickBusy: false,
     pollTimer: null
   };
@@ -73,6 +74,7 @@
     if (tool === 'clean') return 'cleaner';
     if (tool === 'ramp') return 'editmachine';
     if (tool === 'roto') return 'rotoscope';
+    if (tool === 'download_model') return 'setup';
     const defs = RK.toolDefs || {};
     const keys = Object.keys(defs);
     for (let i = 0; i < keys.length; i++) if (defs[keys[i]].tool === tool) return keys[i];
@@ -169,7 +171,7 @@
       if (valid && args.indexOf('--dry-run') === -1 && args.indexOf('--yes') === -1) valid = false;
     }
     const runLabel = mode === 'report' ? 'Scan footprint' : mode === 'preview' ? 'Preview deletion' : 'Delete selected';
-    const label = mode === 'report' ? 'Disk Cleaner · footprint report' : mode === 'preview' ? 'Disk Cleaner · preview deletion' : 'Disk Cleaner · delete selected';
+    const label = mode === 'report' ? 'Free up space · footprint report' : mode === 'preview' ? 'Free up space · preview deletion' : 'Free up space · delete selected';
     return {
       tool: 'clean', args: args, valid: valid, msg: msg, field: field, label: label, runLabel: runLabel,
       danger: mode === 'delete', readyHint: 'Report only — nothing is deleted.'
@@ -208,7 +210,7 @@
   RK.runCardHTML = function (view, def, extra) {
     return '<aside class="panel run-card" id="runCard" data-run-page="' + RK.attr(view) + '">' +
       '<div class="run-head">' +
-        '<div><div class="eyebrow">Ready when you are</div><h2 class="run-title">Run ' + RK.esc(def.title) + '</h2></div>' +
+        '<div><div class="eyebrow">Ready when you are</div><h2 class="run-title">' + RK.esc(def.runLabel || ('Run ' + def.title)) + '</h2></div>' +
         '<button type="button" class="icon-btn" data-action="reset-form" title="Reset this form" aria-label="Reset form">' + RK.icon('refresh', 15) + '</button>' +
       '</div>' +
       (extra || '') +
@@ -219,22 +221,32 @@
         '<button type="button" class="icon-btn" data-action="copy-cmd" title="Copy command" aria-label="Copy command">' + RK.icon('copy', 16) + '</button>' +
       '</div>' +
       '<div class="run-meta" id="runMeta"></div>' +
-      '<div class="console-shell">' +
+      '<div class="friendly-error" id="friendlyError" hidden></div>' +
+      '<div class="console-shell" id="consoleShell">' +
         '<div class="console-bar"><span class="console-dots"><i></i><i></i><i></i></span><span class="console-title">Live output</span>' +
         '<span class="job-pill" id="jobPill"><span class="job-dot"></span><span id="jobPillText">Idle</span></span>' +
         '<button type="button" class="console-copy" data-action="copy-console" title="Copy console output" aria-label="Copy console output">' + RK.icon('copy', 13) + '</button></div>' +
         '<pre class="console" id="console" tabindex="0"><span class="console-empty">Press Run to start. Output from the tool appears here live.</span></pre>' +
       '</div>' +
+      '<div class="console-reveal"><button type="button" class="text-btn" id="toggleDetailsBtn" data-action="toggle-console" hidden>' + RK.icon('code', 13) + '<span>Show details</span></button></div>' +
       '<div class="result-links" id="resultLinks"></div>' +
     '</aside>';
   };
 
+  function hasAdvFields(html) { return /class="[^"]*\brk-adv\b/.test(String(html || '')); }
+  RK.advMoreBtn = function (html) {
+    if (!hasAdvFields(html) || RK.isAdvanced()) return '';
+    return '<div class="adv-more"><button type="button" class="btn btn-ghost btn-sm adv-more-btn" data-action="toggle-adv">' +
+      RK.icon('sliders', 14) + '<span>More options (advanced)</span></button></div>';
+  };
+
   RK.renderToolPage = function (view, def) {
+    const formHtml = def.form(view);
     return '<div class="page">' + toolHero(view, def) +
       '<div class="tool-layout">' +
         '<div class="tool-form-col"><section class="panel form-card">' +
           '<div class="panel-head"><div><div class="eyebrow">Configure</div><h2>' + RK.esc(def.formTitle || def.title) + '</h2><p>' + (def.formDesc || '') + '</p></div></div>' +
-          '<div class="form-body">' + def.form(view) + '</div>' +
+          '<div class="form-body">' + formHtml + RK.advMoreBtn(formHtml) + '</div>' +
         '</section></div>' +
         RK.runCardHTML(view, def) +
       '</div>' +
@@ -336,6 +348,46 @@
     }).join('');
   }
 
+  /* Plain-language explanations for the most common failures. */
+  const FRIENDLY_ERRORS = [
+    { re: /(ffmpeg|ffprobe).{0,40}(not found|not recognized|no such file)|'ffmpeg' is not recognized|FileNotFoundError.{0,40}ffmpeg/i,
+      title: 'The video engine (ffmpeg) is missing',
+      body: 'ResolveKit needs ffmpeg to read and write video. Open Setup & Help, then run Setup.cmd again so it can install ffmpeg for you.' },
+    { re: /no module named ['"]?(faster_whisper|ctranslate2|librosa|cv2)|faster[-_]whisper.{0,30}(missing|not installed)/i,
+      title: 'A required package is not installed',
+      body: 'Run Setup.cmd from the ResolveKit folder again — it installs the missing pieces. Cached models and your settings stay as they are.' },
+    { re: /LocalEntryNotFound|huggingface\.co|snapshot_download|model.{0,40}(not downloaded|isn't downloaded|not cached|not found)|Unable to open.{0,30}model/i,
+      title: 'The speech model is not downloaded yet',
+      body: 'Open Setup & Help and press “Download speech model now” (about 3 GB, one time). After that, captions run fully offline.' },
+    { re: /no timeline open|no (active )?timeline|timeline.{0,20}not open/i,
+      title: 'No Resolve timeline is open',
+      body: 'Open your project and timeline in DaVinci Resolve and try again. On Resolve free, use Batch → Resolve menu scripts inside Resolve.' },
+    { re: /resolve.{0,40}(not running|is closed|not reachable|not connected)|could not connect.{0,30}resolve|Studio only/i,
+      title: 'DaVinci Resolve is not open (or this step is Studio-only)',
+      body: 'Open DaVinci Resolve and try again. On Resolve free, use the menu scripts inside Resolve (Batch → Resolve menu scripts).' },
+    { re: /no speech|no (voice|audio).{0,20}(found|detected)|empty transcript|0 segments|nothing to transcribe|no segments/i,
+      title: 'No speech was found in that clip',
+      body: 'Check the clip actually has people talking in it (not just music), then try again.' },
+    { re: /permissionerror|access is denied|winerror 5|being used by another process/i,
+      title: 'Windows blocked access to a file',
+      body: 'Close the file if it is open in another app (or Resolve), or pick a different output folder, then run again.' },
+    { re: /FileNotFoundError|No such file|cannot find the (file|path)|does not exist|not found:/i,
+      title: 'A file could not be found',
+      body: 'Check the file path in the form — the file may have been moved or renamed. Use Browse to pick it again.' }
+  ];
+  RK.friendlyError = function (entry) {
+    if (!entry || entry.status !== 'failed') return null;
+    const text = (entry.lines || []).join('\n');
+    for (let i = 0; i < FRIENDLY_ERRORS.length; i++) {
+      const f = FRIENDLY_ERRORS[i];
+      if (f.re.test(text)) return { title: f.title, body: f.body };
+    }
+    return {
+      title: 'That run did not finish',
+      body: 'Something went wrong along the way. Press “Show details” below to see the raw output, or run it again.'
+    };
+  };
+
   RK.updateRunPanel = function () {
     const state = RK.state;
     const view = state.view;
@@ -375,7 +427,8 @@
       } else if (entry && entry.status === 'done') {
         m = 'Finished in ' + RK.fmtDuration(entry.duration) + ' · ' + RK.esc(entry.label || def.title);
       } else if (entry && entry.status === 'failed') {
-        m = 'Failed' + (entry.returncode != null ? ' (exit ' + entry.returncode + ')' : '') + ' — read the output below for the reason.';
+        const fe = RK.friendlyError(entry);
+        m = fe ? RK.esc(fe.title) : ('Failed' + (entry.returncode != null ? ' (exit ' + entry.returncode + ')' : ''));
       } else if (entry && entry.status === 'cancelled') {
         m = 'Cancelled · ' + RK.esc(entry.label || def.title);
       } else if (!spec.valid) {
@@ -389,6 +442,28 @@
       pill.className = 'job-pill' + (entry ? ' is-' + entry.status : '');
       pillText.textContent = entry ? statusName(entry.status) : 'Idle';
     }
+    /* Plain-language failure message + optional raw output behind "Show details". */
+    const failed = !!(entry && entry.status === 'failed');
+    const feBox = document.getElementById('friendlyError');
+    if (feBox) {
+      const fe = failed ? RK.friendlyError(entry) : null;
+      if (fe) {
+        feBox.hidden = false;
+        feBox.innerHTML = '<span class="fe-ico">' + RK.icon('alert', 16) + '</span><div><strong>' + RK.esc(fe.title) + '</strong><span>' + RK.esc(fe.body) + '</span></div>';
+      } else {
+        feBox.hidden = true;
+        feBox.innerHTML = '';
+      }
+    }
+    const shell = document.getElementById('consoleShell');
+    const detailsBtn = document.getElementById('toggleDetailsBtn');
+    const collapsed = failed && !state.showDetails;
+    if (shell) shell.classList.toggle('is-collapsed', collapsed);
+    if (detailsBtn) {
+      detailsBtn.hidden = !failed;
+      const span = detailsBtn.querySelector('span');
+      if (span) span.textContent = state.showDetails ? 'Hide details' : 'Show details';
+    }
     renderConsole(entry, view);
     renderResultLinks(entry);
   };
@@ -400,6 +475,11 @@
     let el = root.querySelector('[data-field="' + id + '"]') || root.querySelector('[data-clean-cat="' + id + '"]');
     if (!el && id === 'cleanOlder') el = root.querySelector('[data-clean-age]');
     if (!el) return;
+    /* If the field sits in an advanced-only block, reveal it so it can be fixed. */
+    if (el.closest('.rk-adv')) {
+      const advScope = el.closest('.page') || el.closest('.form-card');
+      if (advScope) advScope.classList.add('show-adv');
+    }
     try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
     try { el.focus({ preventScroll: true }); } catch (e2) { /* ignore */ }
     const box = el.closest('.path-box') || el.closest('.input-suffix');
@@ -453,8 +533,8 @@
     const st = document.getElementById('sideStatus');
     if (st) {
       st.classList.toggle('is-online', on);
-      st.innerHTML = '<span class="status-dot"></span><div><strong>' + (on ? 'Resolve is running' : 'Resolve not detected') + '</strong>' +
-        (on ? 'Use Workspace › Scripts for in-app tools.' : 'Studio tools still work without it.') + '</div>';
+      st.innerHTML = '<span class="status-dot"></span><div><strong>' + (on ? 'Resolve is running' : 'Resolve is not open') + '</strong>' +
+        (on ? 'Use Batch › Resolve menu scripts inside Resolve.' : 'Studio tools still work without it.') + '</div>';
     }
   };
 
@@ -525,6 +605,7 @@
     else if (view === 'rotoscope') html = RK.renderRotoscope();
     else if (view === 'cleaner') html = RK.renderCleaner();
     else if (view === 'scripts') html = RK.renderScripts();
+    else if (view === 'setup' && RK.renderSetup) html = RK.renderSetup();
     else html = RK.renderToolPage(view, def);
     root.innerHTML = html;
     updateNavActive(view);

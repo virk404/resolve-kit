@@ -15,11 +15,11 @@
      ====================================================================== */
   RK.toolDefs.captions = {
     title: 'Captions', group: 'Create', icon: 'captions', tool: 'captions',
-    eyebrow: 'Create · Captions', heading: 'Captions, on autopilot.',
-    blurb: 'Transcribe a clip — or a saved Resolve timeline map — with local Whisper. No cloud, no upload: you get an SRT, a styled ASS file and word-level timings for text-based editing.',
-    tags: ['Runs locally', 'SRT + VTT + ASS + words', 'Shorts pack', 'Free friendly'],
-    formTitle: 'Caption source', formDesc: 'Pick what to transcribe. Whisper runs on this PC using the models in your Hugging Face cache.',
-    readyHint: 'SRT, VTT, ASS, word timings (and the Shorts zip if enabled) land in state\\captions.',
+    eyebrow: 'Create · Captions', heading: 'Subtitles in a click.',
+    blurb: 'Turn the talking in your video into subtitles, word timings and caption files — all on this PC. Nothing is uploaded, and you never need an account.',
+    tags: ['Runs on this PC', 'Subtitle files (SRT, ASS)', 'Shorts pack', 'Works with Resolve free'],
+    formTitle: 'What should we caption?', formDesc: 'Pick a video or audio file. The speech is turned into text on this PC — the first run downloads the speech model.',
+    readyHint: 'Subtitles land in the Captions folder (state\\captions).',
     readyTarget: 'captions',
     defaults: function (meta) {
       return {
@@ -59,24 +59,24 @@
         });
       }
       h += RK.textField(view, {
-        id: 'label', label: 'Run label', placeholder: 'episode01 (optional)',
+        id: 'label', label: 'Name this run (optional)', placeholder: 'episode01', adv: true,
         hint: 'Used in output file names. Leave empty to use the source file name.'
       });
-      h += RK.sectionLabel('Language & model');
+      h += RK.sectionLabel('Language & accuracy');
       h += RK.segField(view, {
-        id: 'mode', label: 'Spoken language', wide: true,
+        id: 'mode', label: 'What language is spoken?', wide: true,
         options: [
           { value: 'english', label: 'English' }, { value: 'hinglish', label: 'Hinglish' },
-          { value: 'punjabi', label: 'Punjabi' }, { value: 'auto', label: 'Auto-detect' }
+          { value: 'punjabi', label: 'Punjabi' }, { value: 'auto', label: 'Detect it for me' }
         ], hint: modeHint
       });
       h += '<div class="field-grid">';
       h += RK.modelSelect(view, {
-        id: 'model', label: 'Whisper model',
+        id: 'model', label: RK.isAdvanced() ? 'Whisper model' : 'Caption accuracy',
         hint: 'Bigger = more accurate, slower. Cached models run fully offline.'
       });
       h += RK.numField(view, {
-        id: 'wpc', label: 'Words per cue', placeholder: '4', min: 1, max: 12, step: 1,
+        id: 'wpc', label: 'Words per subtitle', placeholder: '4', min: 1, max: 12, step: 1, adv: true,
         hint: 'How many words share one subtitle. Default comes from config.json.'
       });
       h += '</div>';
@@ -96,7 +96,7 @@
           opts += '</optgroup>';
         });
         h += RK.sectionLabel('Caption style (optional)');
-        h += '<div class="field"><div class="field-head">' + RK.labelHTML('style', 'Caption Style Studio preset') +
+        h += '<div class="field"><div class="field-head">' + RK.labelHTML('style', 'Caption look') +
           '<span class="badge badge-studio">Rendered file</span></div>' +
           '<select id="' + RK.fieldId('style') + '" class="input" data-field="style">' + opts + '</select>' +
           '<div class="field-hint">Adds an extra styled <code>&lt;label&gt;.&lt;style&gt;.ass</code> beside the SRT (burned captions, not editable in Resolve). The SRT stays untouched for ST1. Preview looks first on the <button type="button" class="st-link" data-nav="styles">Style Studio</button>.</div></div>';
@@ -125,9 +125,10 @@
         RK.toggleRow(view, {
           id: 'place', title: 'Place SRT on subtitle track 1 in Resolve', badge: 'Studio only',
           hint: 'Uses the external Resolve scripting API, which is Studio-only. On free, run kit_06_import_latest_srt from Workspace › Scripts inside Resolve.'
-        })
+        }),
+        undefined, true
       );
-      h += RK.note('', '<strong>Free-edition tip:</strong> to caption the timeline that is open in Resolve, run <code>Workspace › Scripts › kit_03 / kit_04 / kit_05</code> inside Resolve, then <code>kit_06_import_latest_srt</code> to place the SRT. The Scripts page has the full walkthrough.');
+      h += RK.note('', '<strong>Using Resolve free?</strong> To caption the timeline that is already open in Resolve, run <code>Workspace › Scripts › kit_03 / kit_04 / kit_05</code> inside Resolve, then <code>kit_06_import_latest_srt</code> to place the subtitles. Full walkthrough under Batch → Resolve menu scripts.');
       return h;
     },
     args: function (view) {
@@ -193,10 +194,10 @@
      ====================================================================== */
   RK.toolDefs.textcut = {
     title: 'Text Edit', group: 'Create', icon: 'textcut', tool: 'textcut',
-    eyebrow: 'Create · Text Edit', heading: 'Edit video like a doc.',
-    blurb: 'Turn speech into text, delete the filler words and retakes, then rebuild the cut. Prepare produces word timings — Suggest finds what to cut — Apply turns your edited transcript into an EDL and SRT.',
-    tags: ['Words JSON', 'Filler + retake finder', 'Cut EDL'],
-    formTitle: 'Build a text-based cut', formDesc: 'Work through the three steps in order. Each one saves into state\\textcut so the next can pick it up.',
+    eyebrow: 'Create · Text Edit', heading: 'Edit video by editing text.',
+    blurb: 'Turn speech into text, delete the “um”s and bad takes, then turn the cleaned-up text back into a cut. Three short steps: Prepare, Apply edits, Suggest cuts.',
+    tags: ['Text transcript', 'Filler + retake finder', 'Cut list (EDL)'],
+    formTitle: 'Edit by text', formDesc: 'Work through the steps in order. Each one saves into state\\textcut so the next step can pick it up.',
     readyHint: 'Files land in state\\textcut.',
     readyTarget: 'textcut',
     defaults: function (meta) { return { tab: 'prepare', 'prep-src': 'file', 'prep-mode': modeDefaults(meta) }; },
@@ -205,7 +206,7 @@
       let h = RK.tabsBar(view, [
         { key: 'prepare', label: '1 · Prepare', icon: 'mic' },
         { key: 'apply', label: '2 · Apply edits', icon: 'autocut' },
-        { key: 'suggest', label: '3 · Suggest cuts', icon: 'sparkles' }
+        { key: 'suggest', label: '3 · Find filler', icon: 'sparkles' }
       ], tab);
       h += '<div class="tab-pane">';
       if (tab === 'prepare') {
@@ -217,7 +218,7 @@
           ]
         });
         if (src === 'timeline') {
-          h += RK.pathField(view, { id: 'prep-map', label: 'Timeline V1 map', kind: 'file', filter: 'json', required: true, chips: 'map', placeholder: 'state\\maps\\Timeline 1_v1_map.json' });
+          h += RK.pathField(view, { id: 'prep-map', label: 'Timeline V1 map', kind: 'file', filter: 'json', required: true, chips: 'map', placeholder: 'state\\maps\\Timeline 1_v1_map.json', hint: 'A list of the clips on track V1, saved by the Captions tool or a Resolve menu script.' });
         } else {
           h += RK.pathField(view, { id: 'prep-input', label: 'Video or audio file', kind: 'file', filter: 'media', required: true, chips: 'media', placeholder: 'C:\\Videos\\episode01.mp4' });
         }
@@ -230,8 +231,8 @@
           hint: { english: 'Transcribe English speech.', hinglish: 'Hindi speech written in Latin letters.', punjabi: 'Punjabi speech written in Latin letters.', auto: 'Auto-detect the spoken language.' }[mode] || ''
         });
         h += '<div class="field-grid">';
-        h += RK.modelSelect(view, { id: 'prep-model', label: 'Whisper model', hint: 'Cached models run offline.' });
-        h += RK.textField(view, { id: 'prep-label', label: 'Run label', placeholder: 'episode01 (optional)', hint: 'Names the words JSON and transcript files.' });
+        h += RK.modelSelect(view, { id: 'prep-model', label: RK.isAdvanced() ? 'Whisper model' : 'Speech accuracy', hint: 'Cached models run offline.' });
+        h += RK.textField(view, { id: 'prep-label', label: 'Name this run (optional)', placeholder: 'episode01', adv: true, hint: 'Names the words JSON and transcript files.' });
         h += '</div>';
         h += RK.note('', 'Creates <code>&lt;name&gt;.words.json</code> and <code>&lt;name&gt;.txt</code> in <code>state\\textcut</code>. Edit the <code>.txt</code> — delete words or retakes you do not want — then run <strong>2 · Apply edits</strong>.');
       } else if (tab === 'apply') {
@@ -317,12 +318,12 @@
      REFRAME
      ====================================================================== */
   RK.toolDefs.reframe = {
-    title: 'Reframe & Variants', group: 'Create', icon: 'reframe', tool: 'reframe',
-    eyebrow: 'Create · Reframe', heading: 'One source. Every aspect ratio.',
-    blurb: 'Face-tracked vertical, square and portrait reframes, a gameplay PiP layout, or a safe-area guide preview — all rendered locally with ffmpeg.',
+    title: 'Reframe', group: 'Create', icon: 'reframe', tool: 'reframe',
+    eyebrow: 'Create · Reframe', heading: 'One video. Every shape.',
+    blurb: 'Turn a landscape video into a vertical Reel or Short, a square post or a portrait clip — with automatic face tracking. Also makes a gameplay facecam layout and a safe-area guide preview.',
     tags: ['Face tracking', '9:16 · 1:1 · 4:5 · 3:4', 'Safe-area guide'],
-    formTitle: 'Variant setup', formDesc: 'Choose a layout, point at your clip and run. Face detection happens on this PC.',
-    readyHint: 'Rendered variants land in state\\variants.',
+    formTitle: 'Choose a layout', formDesc: 'Pick the shape you need, choose your clip and press Run. Faces are tracked on this PC.',
+    readyHint: 'Reframed videos land in state\\variants.',
     readyTarget: 'variants',
     defaults: function () { return { mode: 'standard', aspect: '9:16', width: '1080' }; },
     form: function (view) {
@@ -366,7 +367,7 @@
           ], hint: aspectNote
         });
         h += RK.numField(view, {
-          id: 'width', label: 'Width (px)', placeholder: '1080', min: 240, max: 4320, step: 2,
+          id: 'width', label: 'Width in pixels', placeholder: '1080', min: 240, max: 4320, step: 2, adv: true,
           hint: 'Height follows automatically from the aspect ratio. 1080 fits every major platform.'
         });
         h += RK.toggleRow(view, {
@@ -377,7 +378,7 @@
         h += RK.note('', 'Renders a 10-second preview with title-safe margins drawn on top, so you can check framing before posting.');
       }
       h += RK.pathField(view, {
-        id: 'out', label: 'Output file', kind: 'save', filter: 'video',
+        id: 'out', label: 'Save to (optional)', kind: 'save', filter: 'video', adv: true,
         placeholder: 'state\\variants\\<clip>_' + (mode === 'standard' ? aspect.replace(':', 'x') : mode) + '.mp4 (default)',
         hint: 'Leave empty for the default name in <code>state\\variants</code>.'
       });
@@ -431,10 +432,10 @@
   RK.toolDefs.autocut = {
     title: 'AutoCut', group: 'Cut & finish', icon: 'autocut', tool: 'autocut',
     eyebrow: 'Cut & finish · AutoCut', heading: 'Cut the dead air. Keep the flow.',
-    blurb: 'Scans a clip for silence, writes a keep-list EDL and reports exactly how much was trimmed. Tune the thresholds only if the defaults are too eager or too shy.',
-    tags: ['Silence detection', 'EDL output', 'Local ffmpeg'],
-    formTitle: 'Silence settings', formDesc: 'Point at a clip. The defaults work for most talking-head footage.',
-    readyHint: 'The EDL lands in state\\edl.',
+    blurb: 'Finds the silent pauses in a talking video, writes a cut list you can import into Resolve, and tells you exactly how much time it removed. The default settings suit most talking-head clips.',
+    tags: ['Finds silent gaps', 'Cut list (EDL)', 'Runs on this PC'],
+    formTitle: 'Trim the quiet parts', formDesc: 'Pick a clip and press Run. The default settings work for most talking videos.',
+    readyHint: 'The cut list lands in state\\edl.',
     readyTarget: 'edl',
     defaults: function () { return {}; },
     form: function (view) {
@@ -452,9 +453,10 @@
         RK.numField(view, { id: 'pad', label: 'Padding (s)', placeholder: String(d.pad_sec != null ? d.pad_sec : 0.12), step: '0.01', min: 0, hint: 'Breathing room kept either side of a cut.' }) +
         RK.numField(view, { id: 'minKeep', label: 'Min keep (s)', placeholder: String(d.min_keep_sec != null ? d.min_keep_sec : 0.8), step: '0.1', min: 0, hint: 'Skip kept segments shorter than this.' }) +
         '</div>' +
-        RK.pathField(view, { id: 'out', label: 'EDL output file', kind: 'save', filter: 'json', placeholder: 'state\\edl\\<clip>_autocut.json (default)', hint: 'Leave empty for the default path.' })
+        RK.pathField(view, { id: 'out', label: 'Save cut list to (optional)', kind: 'save', filter: 'json', placeholder: 'state\\edl\\<clip>_autocut.json (default)', hint: 'Leave empty for the default path.' }),
+        undefined, true
       );
-      h += RK.sectionLabel('Resolve integration');
+      h += '<div class="rk-adv">' + RK.sectionLabel('Resolve integration (Studio only)');
       h += RK.toggleRow(view, {
         id: 'doImport', title: 'Import the cut as a new Resolve timeline', badge: 'Studio only',
         hint: 'Needs the external Resolve API (Studio). On free, import the EDL manually: File › Import › Timeline.'
@@ -463,6 +465,7 @@
         id: 'markers', title: 'Add SILENCE markers to the open timeline', badge: 'Studio only',
         hint: 'Needs Resolve Studio. On free, run kit_07_silence_markers from Workspace › Scripts inside Resolve.'
       });
+      h += '</div>';
       return h;
     },
     args: function (view) {
@@ -495,10 +498,10 @@
   RK.toolDefs.scenes = {
     title: 'Scene Detect', group: 'Cut & finish', icon: 'scenes', tool: 'scenes',
     eyebrow: 'Cut & finish · Scene Detect', heading: 'Find every cut point.',
-    blurb: 'Detects visual scene changes in a clip. Use Detect to list timestamps (and mark them in Resolve), or Split to cut every scene into its own clip plus an EDL.',
-    tags: ['Visual scene detection', 'Split into clips', 'Resolve markers'],
-    formTitle: 'Detection setup', formDesc: 'Scene detection reads the picture, not the audio. Works on any clip ffmpeg can open.',
-    readyHint: 'Split output lands in state\\edl and state\\prep.',
+    blurb: 'Spots where one shot changes to the next. List the timestamps, or split every scene into its own clip plus a cut list for Resolve.',
+    tags: ['Finds scene changes', 'Split into clips', 'Resolve markers'],
+    formTitle: 'What should we find?', formDesc: 'Scene detection looks at the picture, not the sound, and works on any video ffmpeg can open.',
+    readyHint: 'Split clips and cut lists land in state\\edl and state\\prep.',
     defaults: function () { return { mode: 'detect' }; },
     form: function (view) {
       const mode = RK.fv(view, 'mode', 'detect');
@@ -515,12 +518,12 @@
         placeholder: 'C:\\Videos\\episode01.mp4', hint: 'Video file on this PC.'
       });
       h += RK.numField(view, {
-        id: 'threshold', label: 'Detection threshold', placeholder: String(d.threshold != null ? d.threshold : 0.35), min: 0.05, max: 0.95, step: 0.01,
+        id: 'threshold', label: 'Sensitivity (how different a shot must look)', placeholder: String(d.threshold != null ? d.threshold : 0.35), min: 0.05, max: 0.95, step: 0.01, adv: true,
         hint: 'Between 0.05 and 0.95. Lower catches subtler cuts; higher catches only hard cuts.'
       });
       if (mode === 'detect') {
         h += RK.toggleRow(view, {
-          id: 'markers', title: 'Add SCENE markers to the open timeline', badge: 'Studio only',
+          id: 'markers', title: 'Add SCENE markers to the open timeline', badge: 'Studio only', adv: true,
           hint: 'Needs the external Resolve API (Studio). On free, run kit_08_scene_markers from Workspace › Scripts inside Resolve.'
         });
       } else {

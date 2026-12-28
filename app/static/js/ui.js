@@ -58,7 +58,13 @@ window.RK = window.RK || {};
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
     brush: '<path d="M18.8 3.4 20.6 5.2 11.6 14.2 9.8 12.4z"/><path d="M8.6 13.2c-1.8.3-2.9 1.6-3 3.4-.1 1-.6 1.8-1.7 2.4 2.9.8 6.3.1 7.1-2.4.4-1.3-.1-2.5-1-3.3z"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-  roto: '<circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.5-3.7 3.2-5.8 6.8-5.8s6.3 2.1 6.8 5.8"/><path d="M3.5 5.5h2M4.5 4.5v2" stroke-width="1.6"/>',
+    roto: '<circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.5-3.7 3.2-5.8 6.8-5.8s6.3 2.1 6.8 5.8"/><path d="M3.5 5.5h2M4.5 4.5v2" stroke-width="1.6"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 1 1 4.2 2.2c-.9.7-1.6 1.2-1.6 2.4M12 17v.2"/>',
+    heart: '<path d="M12 20.2S3.8 15.4 3.8 9.6A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.2 2.8c0 5.8-8.2 10.6-8.2 10.6z"/>',
+    wand2: '<path d="m4 20 11-11M13.5 5.5 18.5 10.5M15 4l.8 2.2L18 7l-2.2.8L15 10l-.8-2.2L12 7l2.2-.8z"/>',
+    monitor: '<rect x="3" y="4.5" width="18" height="12.5" rx="2.5"/><path d="M8 20.5h8M12 17v3.5"/>',
+    scissors: '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8.2 20 18M8.2 15.8 20 6"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>',
   };
 
   RK.ICONS = ICONS;
@@ -120,6 +126,35 @@ window.RK = window.RK || {};
   let uid = 0;
   RK.fieldId = function (id) { return 'f-' + String(id).replace(/[^a-zA-Z0-9_-]/g, '_'); };
 
+  /* ---------- Simple / Advanced mode ---------- */
+  RK.MODE_KEY = 'rk_mode_v1';
+  RK.getMode = function () {
+    try { return localStorage.getItem(RK.MODE_KEY) === 'advanced' ? 'advanced' : 'simple'; }
+    catch (e) { return 'simple'; }
+  };
+  RK.isAdvanced = function () {
+    return (document.documentElement.dataset.mode || 'simple') === 'advanced';
+  };
+  RK.applyMode = function (mode) {
+    mode = mode === 'advanced' ? 'advanced' : 'simple';
+    document.documentElement.dataset.mode = mode;
+    try { localStorage.setItem(RK.MODE_KEY, mode); } catch (e) { /* ignore */ }
+    document.querySelectorAll('[data-action="set-mode"]').forEach(function (b) {
+      const on = b.dataset.mode === mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    return mode;
+  };
+  /* Class string for a form field; adds rk-adv when the field is for Advanced mode only. */
+  RK.advCls = function (o, base) {
+    return (base || 'field') + ((o && o.span) ? ' span-2' : '') + ((o && o.adv) ? ' rk-adv' : '');
+  };
+  /* Small "What's this?" hint bubble. */
+  RK.help = function (text) {
+    return '<span class="rk-help" tabindex="0" role="note" aria-label="' + RK.attr(text) + '" title="' + RK.attr(text) + '">?</span>';
+  };
+
   /* ---------- Field builders ---------- */
   RK.labelHTML = function (id, label, required) {
     return '<label class="field-label" for="' + RK.attr(RK.fieldId(id)) + '">' + label +
@@ -133,7 +168,7 @@ window.RK = window.RK || {};
     const value = RK.fv(view, id, o.value || '');
     const badge = o.badge ? '<span class="badge badge-studio">' + o.badge + '</span>' : '';
     const chips = o.chips ? RK.chipsHTML(o.chips, id) : '';
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       '<div class="field-head">' + RK.labelHTML(id, o.label, o.required) + badge + '</div>' +
       '<div class="path-box">' +
         '<span class="path-ico">' + RK.icon(kind === 'folder' ? 'folder' : 'file', 15) + '</span>' +
@@ -152,7 +187,7 @@ window.RK = window.RK || {};
   RK.textField = function (view, o) {
     const id = o.id;
     const value = RK.fv(view, id, o.value || '');
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       '<div class="field-head">' + RK.labelHTML(id, o.label, o.required) + (o.badge ? '<span class="badge badge-studio">' + o.badge + '</span>' : '') + '</div>' +
       '<input id="' + RK.fieldId(id) + '" class="input ' + (o.mono ? 'mono' : '') + '" type="text" data-field="' + RK.attr(id) + '" value="' + RK.attr(value) +
         '" placeholder="' + RK.attr(o.placeholder || '') + '" spellcheck="false" autocomplete="off"' + (o.required ? ' data-required="1"' : '') +
@@ -165,7 +200,7 @@ window.RK = window.RK || {};
   RK.numField = function (view, o) {
     const id = o.id;
     const value = RK.fv(view, id, o.value || '');
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       '<div class="field-head">' + RK.labelHTML(id, o.label) + (o.badge ? '<span class="badge badge-studio">' + o.badge + '</span>' : '') + '</div>' +
       '<input id="' + RK.fieldId(id) + '" class="input" type="number" inputmode="decimal" data-field="' + RK.attr(id) + '" value="' + RK.attr(value) +
         '" placeholder="' + RK.attr(o.placeholder || '') + '"' + (o.step ? ' step="' + o.step + '"' : '') + (o.min !== undefined ? ' min="' + o.min + '"' : '') +
@@ -181,7 +216,7 @@ window.RK = window.RK || {};
     (o.options || []).forEach(function (op) {
       opts += '<option value="' + RK.attr(op.value) + '"' + (String(op.value) === String(cur) ? ' selected' : '') + '>' + RK.esc(op.label) + '</option>';
     });
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       '<div class="field-head">' + RK.labelHTML(id, o.label) + (o.badge ? '<span class="badge badge-studio">' + o.badge + '</span>' : '') + '</div>' +
       '<select id="' + RK.fieldId(id) + '" class="input" data-field="' + RK.attr(id) + '">' + opts + '</select>' +
       (o.hint ? '<div class="field-hint">' + o.hint + '</div>' : '') +
@@ -198,7 +233,7 @@ window.RK = window.RK || {};
         '" data-value="' + RK.attr(op.value) + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '">' +
         (op.icon ? RK.icon(op.icon, 14) : '') + (op.label || op.value) + '</button>';
     });
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       '<div class="field-head">' + RK.labelHTML(id, o.label) + (o.badge ? '<span class="badge badge-studio">' + o.badge + '</span>' : '') + '</div>' +
       '<div class="seg ' + (o.wide ? 'seg-wide' : '') + '" role="tablist" aria-label="' + RK.attr(o.label) + '">' + btns + '</div>' +
       (o.hint ? '<div class="field-hint">' + o.hint + '</div>' : '') +
@@ -219,7 +254,7 @@ window.RK = window.RK || {};
         '<span class="choice-sub">' + (op.sub || '') + '</span>' +
       '</button>';
     });
-    return '<div class="field ' + (o.span ? 'span-2' : '') + '">' +
+    return '<div class="' + RK.advCls(o) + '">' +
       (o.label ? '<div class="field-head">' + RK.labelHTML(id, o.label) + '</div>' : '') +
       '<div class="choice-grid cols-' + (o.cols || 4) + '">' + btns + '</div>' +
       (o.hint ? '<div class="field-hint">' + o.hint + '</div>' : '') +
@@ -229,7 +264,7 @@ window.RK = window.RK || {};
   RK.toggleRow = function (view, o) {
     const id = o.id;
     const on = RK.fc(view, id);
-    return '<label class="toggle-row">' +
+    return '<label class="toggle-row' + (o.adv ? ' rk-adv' : '') + '">' +
       '<span class="toggle-copy"><span class="toggle-title">' + o.title +
         (o.badge ? '<span class="badge ' + (o.badgeCls || 'badge-studio') + '">' + o.badge + '</span>' : '') + '</span>' +
         '<span class="toggle-hint">' + (o.hint || '') + '</span></span>' +
@@ -253,8 +288,8 @@ window.RK = window.RK || {};
     return html + '</div>';
   };
 
-  RK.details = function (title, inner, open) {
-    return '<details class="advanced"' + (open ? ' open' : '') + '>' +
+  RK.details = function (title, inner, open, adv) {
+    return '<details class="advanced' + (adv ? ' rk-adv' : '') + '"' + (open ? ' open' : '') + '>' +
       '<summary>' + RK.icon('sliders', 15) + title + '<span class="adv-chev">' + RK.icon('chevronDown', 15) + '</span></summary>' +
       '<div class="advanced-body">' + inner + '</div>' +
     '</details>';
@@ -290,11 +325,25 @@ window.RK = window.RK || {};
   RK.modelSelect = function (view, o) {
     const meta = RK.state.meta || {};
     const defModel = (meta.config && meta.config.whisper_model) || 'large-v3';
-    const options = [{ value: '', label: 'Config default (' + defModel + ')' }];
-    ['tiny', 'base', 'small', 'medium', 'large-v3'].forEach(function (m) {
-      options.push({ value: m, label: m + (RK.modelCached(m) ? ' · cached' : '') });
-    });
-    return RK.selectField(view, Object.assign({ options: options }, o));
+    const cur = RK.fv(view, o.id, '');
+    let options;
+    if (RK.isAdvanced()) {
+      options = [{ value: '', label: 'Config default (' + defModel + ')' }];
+      ['tiny', 'base', 'small', 'medium', 'large-v3'].forEach(function (m) {
+        options.push({ value: m, label: m + (RK.modelCached(m) ? ' · cached' : '') });
+      });
+    } else {
+      /* Plain-language accuracy choice: Best = config model (large-v3), Quick = small (~0.5 GB). */
+      options = [
+        { value: '', label: 'Best — most accurate (~3 GB, one-time)' + (RK.modelCached(defModel) ? ' · downloaded' : '') },
+        { value: 'small', label: 'Quick — faster, lighter (~0.5 GB)' + (RK.modelCached('small') ? ' · downloaded' : '') }
+      ];
+      if (cur && cur !== 'small' && cur !== defModel) options.push({ value: cur, label: 'Custom — ' + cur });
+    }
+    const hint = RK.isAdvanced()
+      ? (o.hint || 'Bigger = more accurate, slower. Cached models run fully offline.')
+      : 'Best gives the cleanest subtitles. Quick is faster and uses far less disk.';
+    return RK.selectField(view, Object.assign({}, o, { options: options, hint: hint }));
   };
 
   RK.sectionLabel = function (text) {

@@ -263,7 +263,7 @@ def t_broll():
     assert lib, "broll library empty"
     matches = broll.match_candidates(kws, lib)
     assert "coffee" in matches, "no coffee match"
-    png = broll.lower_third_png("virk404", "Editor", MEDIA / "out" / "lower.png", cfg=cfg)
+    png = broll.lower_third_png("Ava", "Editor", MEDIA / "out" / "lower.png", cfg=cfg)
     assert png.exists() and png.stat().st_size > 2000
     burned = broll.burn_lower_third(MEDIA / "sample_main.mp4", png,
                                     MEDIA / "out" / "lower_burn.mp4", 1.0, 4.0)
@@ -1691,6 +1691,79 @@ def t_roto_round2():
     return "multi-object + strokes prompts; brush raster/alpha; cleaner roto cache; per-object encode (+urls); server args; setup_check; UI tokens ok"
 
 
+def t_ux_plain():
+    """v0.1.1 plain-language UX: Simple/Advanced mode, friendly errors, Setup & Help, Setup.cmd."""
+    static = ROOT / "app" / "static"
+    js = static / "js"
+    index = (static / "index.html").read_text(encoding="utf-8")
+    ui = (js / "ui.js").read_text(encoding="utf-8")
+    appj = (js / "app.js").read_text(encoding="utf-8")
+    rt = (js / "runtime.js").read_text(encoding="utf-8")
+    views = (js / "views.js").read_text(encoding="utf-8")
+    tools = (js / "tools.js").read_text(encoding="utf-8")
+    tf = (js / "tools_finish.js").read_text(encoding="utf-8")
+    css = ((static / "app.css").read_text(encoding="utf-8") + (static / "views.css").read_text(encoding="utf-8")
+           + (static / "overlays.css").read_text(encoding="utf-8"))
+
+    # Simple mode default + Advanced switch with persisted key, pre-paint script
+    assert 'data-action="set-mode"' in index and 'rk_mode_v1' in index and 'data-mode="simple"' in index
+    for tok in ("RK.MODE_KEY", "RK.applyMode", "RK.isAdvanced", "RK.advCls", "RK.getMode", "RK.help"):
+        assert tok in ui, "ui.js missing %s" % tok
+    assert 'html[data-mode="simple"]' in css and ".rk-adv" in css and ".mode-seg" in css, "Simple mode CSS missing"
+    assert ".rk-adv" not in css.split("html[data-mode=\"simple\"]")[0][-400:], "rk-adv should hide only in Simple"
+    for tok in ("case 'set-mode'", "case 'toggle-adv'", "case 'toggle-console'", "case 'find-resolve'",
+                "case 'download-model'", "function startToolJob", "RK.applyMode(RK.getMode())", "More options (advanced)"):
+        assert tok in rt, "runtime.js missing %s" % tok
+    assert "FRIENDLY_ERRORS" in appj and "RK.friendlyError" in appj and "show-adv" in appj
+    assert "toggle-console" in appj and "rk-adv" in appj, "app.js advanced/error wiring missing"
+    # plain-language copy: names + accuracy labels, no stale jargon in the form tools
+    for tok in ("Caption accuracy", "Subtitles in a click.", "Best — most accurate", "Quick — faster, lighter",
+                "Whisper model", "More options"):
+        assert (tok in ui or tok in tools or tok in rt or tok in appj), "plain caption copy missing: %s" % tok
+    for tok in ("Audio Clean-up", "Quality Check", "Export", "Batch"):
+        assert (tok in tf or tok in rt or tok in views or tok in index), "plain tool name missing: %s" % tok
+    assert "friendly-error" in appj and ".console-reveal" in css and ".friendly-error" in css
+    # Home = Start here + Setup & Help page
+    assert "RK.renderOverview" in views and "What do you want to do?" in views and "Start here" in views
+    assert "RK.readiness" in views and "RK.renderSetup" in views and "Set up once. Then just edit." in views
+    for tok in ("Install menu scripts", "Find Resolve on this PC", "Download speech model now", "Run full check",
+                "Free up space", "Speech model"):
+        assert tok in views or tok in tf or tok in rt or tok in index, "Setup & Help copy missing: %s" % tok
+    assert "Redeploy scripts" not in views and ">Redeploy scripts<" not in views
+    assert "Disk Cleaner</div>" not in rt, "old Disk Cleaner modal title still present"
+    # server: Resolve auto-detect endpoint + ffmpeg readiness in meta
+    srv_src = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
+    for tok in ("/api/resolve/detect", "/api/redeploy", "def detect_resolve", "def _resolve_candidates",
+                "def _write_resolve_install_dir", '"resolve_configured"', '"ffmpeg": shutil.which'):
+        assert tok in srv_src, "server missing %s" % tok
+    # speech model download helper, auto-included in ALLOWED_TOOLS (cli/*.py)
+    dl = ROOT / "cli" / "download_model.py"
+    assert dl.is_file(), "cli/download_model.py missing"
+    dl_src = dl.read_text(encoding="utf-8")
+    assert "--model" in dl_src and "hf_hub_download" in dl_src and "large-v3" in dl_src
+    p = subprocess.run([sys.executable, str(dl), "--help"], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0 and "--model" in p.stdout, p.stderr[-300:]
+    p_bad = subprocess.run([sys.executable, str(dl), "--model", "nope"], capture_output=True, text=True, timeout=60)
+    assert p_bad.returncode == 2, "bogus model should exit 2: %s" % p_bad.returncode
+    # Setup.cmd, START-HERE.txt, config example and setup helper
+    setup_cmd = ROOT / "Setup.cmd"
+    assert setup_cmd.is_file(), "Setup.cmd missing at the zip root"
+    sc = setup_cmd.read_text(encoding="utf-8")
+    for tok in ("setup_win.py", "Python.Python.3.11", "Gyan.FFmpeg", "set /p", "winget"):
+        assert tok in sc, "Setup.cmd missing %s" % tok
+    assert "tools\\setup_win.py" in sc
+    sw = (ROOT / "tools" / "setup_win.py").read_text(encoding="utf-8")
+    for tok in ("config.example.json", "install.ps1", "detect_resolve", "health"):
+        assert tok in sw, "tools/setup_win.py missing %s" % tok
+    assert (ROOT / "START-HERE.txt").is_file() and "Setup.cmd" in (ROOT / "START-HERE.txt").read_text(encoding="utf-8")
+    assert (ROOT / "config.example.json").is_file(), "config.example.json missing"
+    assert (ROOT / "ResolveKit.cmd").is_file() and "Setup.cmd" in (ROOT / "ResolveKit.cmd").read_text(encoding="utf-8")
+    # setup_check source keeps its Rotoscope section and degrades when Resolve is not configured
+    sc_src = (ROOT / "cli" / "setup_check.py").read_text(encoding="utf-8")
+    assert "Rotoscope engine (SAM 2.1)" in sc_src and "optional=True" not in sc_src
+    return "Set-up switch, plain names, friendly errors, Setup & Help page, Setup.cmd + setup helper + download_model wiring ok"
+
+
 def t_cli():
     proc = subprocess.run([sys.executable, str(ROOT / "cli" / "setup_check.py")],
                           capture_output=True, text=True, timeout=180)
@@ -1771,6 +1844,7 @@ def main():
     check("edit machine speed ramps (bake/EDL/kit_13)", t_ramps)
     check("rotoscope (prompts/projects/kit_14/CLI)", t_roto)
     check("rotoscope round 2 (objects/brush/cleaner/encode)", t_roto_round2)
+    check("v0.1.1 plain-language UX", t_ux_plain)
     check("cli wiring", t_cli)
 
     print("\n" + "=" * 64)

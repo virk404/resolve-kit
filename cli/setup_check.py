@@ -14,23 +14,30 @@ if str(ROOT) not in sys.path:
 from lib import config as cfgmod  # noqa: E402
 
 
-def check(label, ok, detail=""):
-    mark = "OK  " if ok else "FAIL"
+def check(label, ok, detail="", todo=False):
+    mark = "OK  " if ok else ("TODO" if todo else "FAIL")
     print("  [%s] %-28s %s" % (mark, label, detail))
 
 
 def main():
-    print("resolve-kit environment check")
+    print("ResolveKit setup check")
     print("=" * 60)
     cfg = cfgmod.load_config()
-    paths = cfgmod.resolve_paths(cfg)
+    paths = None
+    paths_error = ""
+    try:
+        paths = cfgmod.resolve_paths(cfg)
+    except RuntimeError as exc:
+        paths_error = str(exc)
 
-    print("\nCore:")
+    print("\nBasics:")
     check("Python 3.11+", sys.version_info[:2] >= (3, 10), sys.version.split()[0])
-    check("ffmpeg", shutil.which("ffmpeg") is not None, shutil.which("ffmpeg") or "")
-    check("ffprobe", shutil.which("ffprobe") is not None, shutil.which("ffprobe") or "")
+    check("Video engine (ffmpeg)", shutil.which("ffmpeg") is not None,
+          shutil.which("ffmpeg") or "missing - run Setup.cmd again to install it")
+    check("ffprobe", shutil.which("ffprobe") is not None, shutil.which("ffprobe") or "missing")
     check("suite root", cfgmod.SUITE_ROOT.exists(), str(cfgmod.SUITE_ROOT))
-    check("config.json", cfgmod.CONFIG_PATH.exists(), str(cfgmod.CONFIG_PATH))
+    check("config.json", cfgmod.CONFIG_PATH.exists(),
+          str(cfgmod.CONFIG_PATH) if cfgmod.CONFIG_PATH.exists() else "not created yet - run Setup.cmd")
 
     print("\nPython packages:")
     try:
@@ -76,25 +83,32 @@ def main():
         check("Rotoscope engine", False, str(exc))
 
     print("\nDaVinci Resolve:")
-    check("install dir", paths["install_dir"].exists(), str(paths["install_dir"]))
-    check("fusionscript.dll", paths["script_dll"].exists(), str(paths["script_dll"]))
-    check("script modules dir", paths["modules_dir"].exists(), str(paths["modules_dir"]))
-    try:
-        from lib import resolve_api
-        resolve_api.ensure_script_env(cfg)
-        import DaVinciResolveScript  # noqa: F401
-        check("DaVinciResolveScript", True, "module imports")
-        res = resolve_api.connect(cfg=cfg)
-        if res is not None:
-            check("Resolve scripting API", True, "connected to running Resolve")
-        elif resolve_api.resolve_process_running():
-            print("  [INFO] %-28s Resolve is running but refused the external API call." % "Resolve scripting API")
-            print("         External CLI scripting is Studio-only. Inside Resolve free, run the")
-            print("         kit_* scripts from Workspace > Scripts, or use the standalone CLI tools.")
-        else:
-            print("  [INFO] %-28s Resolve is not running (CLI tools work standalone)." % "Resolve scripting API")
-    except Exception as exc:
-        check("DaVinciResolveScript", False, str(exc))
+    if paths is None:
+        check("Resolve folder", False,
+              "not set yet - open Setup & Help in Studio and press 'Find Resolve on this PC'", todo=True)
+        if paths_error:
+            print("         (%s)" % paths_error)
+        print("         Everything else still works without it; Studio tools run on their own.")
+    else:
+        check("install dir", paths["install_dir"].exists(), str(paths["install_dir"]))
+        check("fusionscript.dll", paths["script_dll"].exists(), str(paths["script_dll"]))
+        check("script modules dir", paths["modules_dir"].exists(), str(paths["modules_dir"]))
+        try:
+            from lib import resolve_api
+            resolve_api.ensure_script_env(cfg)
+            import DaVinciResolveScript  # noqa: F401
+            check("DaVinciResolveScript", True, "module imports")
+            res = resolve_api.connect(cfg=cfg)
+            if res is not None:
+                check("Resolve scripting API", True, "connected to running Resolve")
+            elif resolve_api.resolve_process_running():
+                print("  [INFO] %-28s Resolve is running but refused the external API call." % "Resolve scripting API")
+                print("         External CLI scripting is Studio-only. Inside Resolve free, run the")
+                print("         kit_* scripts from Workspace > Scripts, or use the standalone CLI tools.")
+            else:
+                print("  [INFO] %-28s Resolve is not running (CLI tools work standalone)." % "Resolve scripting API")
+        except Exception as exc:
+            check("DaVinciResolveScript", False, str(exc))
 
     print("\nNote: the Whisper model '%s' downloads on first real use (~3 GB)."
           % cfg.get("whisper", {}).get("model"))

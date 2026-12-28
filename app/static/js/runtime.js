@@ -273,10 +273,10 @@
       rows += '<div class="confirm-row">' + RK.icon('folder', 15) + '<span class="c-name">' + RK.esc(c.label) + '</span><span class="c-sub">' + c.files + ' files</span><span class="c-size">' + RK.esc(c.human) + '</span></div>';
     });
     sel.models.forEach(function (m) {
-      rows += '<div class="confirm-row is-model">' + RK.icon('cpu', 15) + '<span class="c-name">' + RK.esc(m.name) + '</span><span class="c-sub">Whisper model</span><span class="c-size">' + RK.esc(m.human) + '</span></div>';
+      rows += '<div class="confirm-row is-model">' + RK.icon('cpu', 15) + '<span class="c-name">' + RK.esc(m.name) + '</span><span class="c-sub">Speech model</span><span class="c-size">' + RK.esc(m.human) + '</span></div>';
     });
     const html = '<div class="modal modal-danger" role="dialog" aria-modal="true" aria-labelledby="modalTitle">' +
-      '<div class="modal-head"><div><div class="eyebrow">Disk Cleaner</div><h2 id="modalTitle">Delete selected files?</h2></div>' +
+      '<div class="modal-head"><div><div class="eyebrow">Free up space</div><h2 id="modalTitle">Delete selected files?</h2></div>' +
       '<button type="button" class="icon-btn" data-action="close-modal" aria-label="Close">' + RK.icon('close', 15) + '</button></div>' +
       '<div class="modal-body">' +
         '<p class="modal-text">This permanently removes the generated files below. Anything already imported into Resolve stays in your project, but the files on disk are gone for good.</p>' +
@@ -370,6 +370,13 @@
     refreshJobsQuiet();
     if (e.tool === 'clean') refreshDisk(true);
     if (e.tool === 'setup_check') refreshMeta(false).catch(function () {});
+    if (e.tool === 'download_model') {
+      refreshDisk(false);
+      refreshMeta(false).then(function () {
+        if (S.view === 'setup' || S.view === 'overview') RK.renderCurrent(true);
+      }).catch(function () {});
+      if (e.status === 'done') refreshJobsQuiet();
+    }
     if (e.tool === 'ramp' && RK.emOnJobFinished) RK.emOnJobFinished(e);
     if (e.tool === 'roto' && RK.rotoOnJobFinished) RK.rotoOnJobFinished(e);
     if (RK.onJobFinished) { try { RK.onJobFinished(e); } catch (err) { if (window.console) console.warn('job hook', err); } }
@@ -406,6 +413,32 @@
     const changed = prevResolve !== null && prevResolve !== !!d.resolve_running;
     if (rerender || (changed && (S.view === 'overview' || S.view === 'setup'))) RK.renderCurrent(true);
     return true;
+  }
+
+  /* Start a fixed tool/args job (not built from the page form) and attach it to a page's run panel. */
+  async function startToolJob(page, tool, args, label) {
+    const curId = S.pageJob[page];
+    const cur = curId && S.jobEntries[curId];
+    if (cur && cur.status === 'running') {
+      toast('info', 'Already running', 'Wait for the current task to finish, or press Stop first.');
+      return false;
+    }
+    try {
+      const res = await RK.postJSON('/api/run', { tool: tool, args: args, label: label });
+      const job = res.job || {};
+      const e = RK.ensureEntry(job, page);
+      e.args = args; e.outputs = null; e.lines = []; e.next = 0; e.page = page; e.cancelling = false;
+      RK.ensureOutputs(e);
+      S.pageJob[page] = job.id;
+      RK.updateRunPanel();
+      ensurePolling();
+      refreshJobsQuiet();
+      toast('info', 'Started', label);
+      return true;
+    } catch (err) {
+      toast('err', 'Could not start the task', err.message || String(err));
+      return false;
+    }
   }
 
   async function startRun(view, opts) {
@@ -501,7 +534,7 @@
     if (S.redeploying) return;
     S.redeploying = true;
     const btn = el || document.querySelector('[data-action="redeploy"]');
-    if (btn) { btn.disabled = true; btn.innerHTML = RK.icon('refresh', 14, 'spin') + ' <span>Redeploying…</span>'; }
+    if (btn) { btn.disabled = true; btn.innerHTML = RK.icon('refresh', 14, 'spin') + ' <span>Installing…</span>'; }
     try {
       const res = await RK.postJSON('/api/redeploy', {});
       await refreshMeta(false);
@@ -511,17 +544,67 @@
         log.hidden = false;
         log.textContent = (res.ok ? 'install.ps1 finished (exit 0)' : 'install.ps1 failed (exit ' + res.returncode + ')') + (res.output ? '\n' + res.output : '');
       }
-      if (res.ok) toast('ok', 'Scripts redeployed', 'Restart Resolve or reopen Workspace › Scripts to see them.');
-      else toast('err', 'Redeploy failed', 'install.ps1 exited with code ' + res.returncode + '. See the log on the Scripts page.');
+      if (res.ok) toast('ok', 'Menu scripts installed', 'Restart Resolve or reopen Workspace › Scripts to see them.');
+      else toast('err', 'Install failed', 'install.ps1 exited with code ' + res.returncode + '. Open Resolve menu scripts to see the log.');
     } catch (err) {
-      toast('err', 'Redeploy failed', err.message || String(err));
+      toast('err', 'Install failed', err.message || String(err));
     } finally {
       S.redeploying = false;
       if (btn && document.body.contains(btn)) {
         btn.disabled = false;
-        btn.innerHTML = RK.icon('refresh', 14) + ' <span>Redeploy scripts</span>';
+        btn.innerHTML = RK.icon('refresh', 14) + ' <span>Install menu scripts</span>';
       }
     }
+  }
+
+  /* Simple / Advanced mode + in-page "More options (advanced)" toggle. */
+  function setMode(mode) {
+    const m = RK.applyMode(mode);
+    S.showDetails = false;
+    RK.renderCurrent(true);
+    toast('info', m === 'advanced' ? 'Advanced mode on' : 'Simple mode on',
+      m === 'advanced' ? 'Every technical option is now visible.' : 'Only the essential options are shown — advanced ones are one click away.');
+  }
+  function toggleAdv(el) {
+    const page = el && el.closest ? el.closest('.page') : null;
+    if (!page) return;
+    const on = page.classList.toggle('show-adv');
+    const span = el.querySelector('span');
+    if (span) span.textContent = on ? 'Fewer options' : 'More options (advanced)';
+    const ico = el.querySelector('svg');
+    if (ico) ico.style.transform = on ? 'rotate(180deg)' : '';
+  }
+
+  /* Find DaVinci Resolve on this PC and remember the folder in config.json. */
+  async function findResolve(el) {
+    if (S.findingResolve) return;
+    S.findingResolve = true;
+    const btn = el || document.getElementById('findResolveBtn');
+    const old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = RK.icon('refresh', 14, 'spin') + ' <span>Looking…</span>'; }
+    try {
+      const res = await RK.postJSON('/api/resolve/detect', {});
+      if (res.ok) {
+        toast('ok', res.already ? 'Resolve is already set up' : 'Found DaVinci Resolve', res.message || '');
+        await refreshMeta(false);
+        if (S.view === 'setup' || S.view === 'overview') RK.renderCurrent(true);
+      } else {
+        toast('err', 'Resolve not found', res.message || 'Install DaVinci Resolve 21 first, then try again.');
+      }
+    } catch (err) {
+      toast('err', 'Could not search for Resolve', err.message || String(err));
+    } finally {
+      S.findingResolve = false;
+      if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = old; }
+    }
+  }
+
+  /* One-time speech model download into the local Hugging Face cache. */
+  function downloadModel() {
+    const meta = S.meta || {};
+    const model = (meta.config && meta.config.whisper_model) || 'large-v3';
+    if (S.view !== 'setup') navigate('setup');
+    startToolJob('setup', 'download_model', ['--model', model], 'Download speech model (' + model + ')');
   }
   function closeSidebar() { document.body.classList.remove('sidebar-open'); }
   function navigate(view) {
@@ -541,14 +624,15 @@
      Command palette (Ctrl+K)
      ====================================================================== */
   const PALETTE_ACTIONS = [
-    { title: 'Bake a speed-ramped clip', sub: 'Edit Machine — render the current ramp offline with ffmpeg', icon: 'ramp', kind: 'Action', run: function () { navigate('editmachine'); setTimeout(function () { if (RK.emAction) RK.emAction('em-bake', null); }, 1100); } },
-    { title: 'Rotoscope a subject', sub: 'Open Rotoscope — click the subject, track with SAM 2.1, export alpha + matte', icon: 'roto', kind: 'Open', run: function () { navigate('rotoscope'); } },
-    { title: 'Run Setup Check', sub: 'Open the readiness check and start it', icon: 'setup', kind: 'Action', run: function () { navigate('setup'); setTimeout(function () { startRun('setup'); }, 450); } },
-    { title: 'Redeploy Resolve menu scripts', sub: 'Copy kit_*.py into Workspace › Scripts', icon: 'refresh', kind: 'Action', run: function () { navigate('scripts'); setTimeout(function () { doRedeploy(null); }, 380); } },
-    { title: 'Rescan disk usage', sub: 'Refresh the Disk Cleaner footprint', icon: 'cleaner', kind: 'Action', run: function () { navigate('cleaner'); refreshDisk(true); } },
-    { title: 'Open state folder', sub: 'Outputs, captions, renders and reports', icon: 'folder', kind: 'Folder', run: function () { openTarget('state'); } },
-    { title: 'Open config.json', sub: 'Suite configuration for this PC', icon: 'file', kind: 'File', run: function () { openTarget('config'); } },
-    { title: 'Open README', sub: 'Documentation and guides', icon: 'file', kind: 'File', run: function () { openTarget('readme'); } }
+    { title: 'Bake a speed ramp', sub: 'Edit Machine — render the current speed ramp into a video file', icon: 'ramp', kind: 'Action', run: function () { navigate('editmachine'); setTimeout(function () { if (RK.emAction) RK.emAction('em-bake', null); }, 1100); } },
+    { title: 'Cut out a subject', sub: 'Rotoscope — click the subject once, track it and export a cutout', icon: 'roto', kind: 'Open', run: function () { navigate('rotoscope'); } },
+    { title: 'Run full setup check', sub: 'Open Setup & Help and run the full readiness report', icon: 'setup', kind: 'Action', run: function () { navigate('setup'); setTimeout(function () { startRun('setup'); }, 450); } },
+    { title: 'Install Resolve menu scripts', sub: 'Add ResolveKit to Workspace › Scripts inside Resolve', icon: 'refresh', kind: 'Action', run: function () { navigate('scripts'); setTimeout(function () { doRedeploy(null); }, 380); } },
+    { title: 'Download speech model', sub: 'One-time download for offline subtitles (about 3 GB)', icon: 'download', kind: 'Action', run: function () { navigate('setup'); setTimeout(function () { downloadModel(); }, 450); } },
+    { title: 'Free up disk space', sub: 'See what ResolveKit has saved on this PC and clear it', icon: 'cleaner', kind: 'Action', run: function () { navigate('cleaner'); refreshDisk(true); } },
+    { title: 'Open outputs folder', sub: 'Captions, edits, exports and reports live here', icon: 'folder', kind: 'Folder', run: function () { openTarget('state'); } },
+    { title: 'Open config.json', sub: 'Settings for ResolveKit on this PC', icon: 'file', kind: 'File', run: function () { openTarget('config'); } },
+    { title: 'Open README', sub: 'Help and guides', icon: 'book', kind: 'File', run: function () { openTarget('readme'); } }
   ];
   function paletteAll() {
     const defs = RK.pageDefs();
@@ -674,6 +758,11 @@
       case 'close-modal': closeModal(); break;
       case 'palette-run': runPaletteIndex(Number(el.dataset.index)); break;
       case 'redeploy': doRedeploy(el); break;
+      case 'set-mode': setMode(el.dataset.mode); break;
+      case 'toggle-adv': toggleAdv(el); break;
+      case 'toggle-console': S.showDetails = !S.showDetails; RK.updateRunPanel(); break;
+      case 'find-resolve': findResolve(el); break;
+      case 'download-model': downloadModel(); break;
       default:
         if (action && action.indexOf('em-') === 0 && RK.emAction) RK.emAction(action, el);
         else if (action && action.indexOf('rt-') === 0 && RK.rotoAction) RK.rotoAction(action, el);
@@ -831,6 +920,7 @@
     let savedTheme = 'studio';
     try { savedTheme = localStorage.getItem(THEME_KEY) || 'studio'; } catch (e) { /* ignore */ }
     applyTheme(savedTheme);
+    RK.applyMode(RK.getMode());
     RK.loadSavedForms();
     RK.buildNav();
     bindGlobalEvents();

@@ -13,6 +13,7 @@ import json
 import mimetypes
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import threading
@@ -122,6 +123,95 @@ def resolve_running() -> bool:
         running = False
     RESOLVE_CACHE.update(checked=now, running=running)
     return running
+
+
+def _resolve_candidates():
+    """Usual DaVinci Resolve install folders on this machine, most likely first."""
+    cands = []
+    env = os.environ.get("RESOLVE_INSTALL_DIR")
+    if env:
+        cands.append(Path(env))
+    if os.name == "nt":
+        for var in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+            base = os.environ.get(var)
+            if base:
+                cands.append(Path(base) / "Blackmagic Design" / "DaVinci Resolve")
+                cands.append(Path(base) / "Blackmagic Design" / "DaVinci Resolve" / "Resolve")
+        for letter in "CDEFGH":
+            drive = Path(letter + ":\\")
+            try:
+                if drive.exists():
+                    cands.append(drive / "Program Files" / "Blackmagic Design" / "DaVinci Resolve")
+            except OSError:
+                pass
+    else:
+        cands.append(Path("/opt/resolve"))
+        cands.append(Path("/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion"))
+    seen, out = set(), []
+    for c in cands:
+        key = str(c).lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def _valid_resolve_dir(p) -> bool:
+    try:
+        p = Path(p)
+        return p.is_dir() and ((p / "Resolve.exe").is_file() or (p / "fusionscript.dll").is_file())
+    except OSError:
+        return False
+
+
+def _write_resolve_install_dir(install_dir: str) -> None:
+    """Update resolve.install_dir in config.json, keeping every other setting."""
+    path = cfgmod.CONFIG_PATH
+    raw = {}
+    if path.exists():
+        raw = json.loads(path.read_text(encoding="utf-8-sig"))
+    elif (ROOT / "config.example.json").exists():
+        try:
+            raw = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8-sig"))
+        except Exception:
+            raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    resolve_cfg = raw.get("resolve")
+    if not isinstance(resolve_cfg, dict):
+        resolve_cfg = {}
+    resolve_cfg["install_dir"] = install_dir
+    raw["resolve"] = resolve_cfg
+    path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def detect_resolve(write: bool = True) -> dict:
+    """Look for DaVinci Resolve in the usual folders and remember where it is."""
+    cur = str(cfgmod.load_config().get("resolve", {}).get("install_dir") or "").strip()
+    for cand in _resolve_candidates():
+        if _valid_resolve_dir(cand):
+            found = str(cand)
+            if write:
+                _write_resolve_install_dir(found)
+            same = bool(cur) and Path(cur).resolve() == Path(found).resolve()
+            return {
+                "ok": True,
+                "already": same,
+                "install_dir": found,
+                "message": "DaVinci Resolve is ready at %s" % found,
+            }
+    if cur and _valid_resolve_dir(cur):
+        return {
+            "ok": True,
+            "already": True,
+            "install_dir": cur,
+            "message": "DaVinci Resolve is already set up at %s" % cur,
+        }
+    return {
+        "ok": False,
+        "install_dir": cur,
+        "message": "DaVinci Resolve was not found in the usual folders. Install DaVinci Resolve 21 (free) first, then try again.",
+    }
 
 
 def _iter_files(base: Path, max_depth: int, cap: int = 400):
@@ -736,9 +826,13 @@ def meta_payload() -> dict:
         "scripts_deployed_dir": str(dep),
         "python": sys.executable,
         "python_version": platform.python_version(),
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+        "ffmpeg_path": shutil.which("ffmpeg") or "",
+        "ffprobe": shutil.which("ffprobe") is not None,
         "tools": sorted(ALLOWED_TOOLS),
         "scripts": scripts,
         "resolve_running": resolve_running(),
+        "resolve_configured": bool(str(r.get("install_dir") or "").strip()) and _valid_resolve_dir(r.get("install_dir")),
         "models_cached": [m["name"] for m in cleaner.whisper_models()],
         "styles": cs.list_styles(),
         "style_categories": cs.CATEGORIES,
@@ -1277,6 +1371,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "path": opened})
             elif path == "/api/redeploy":
                 self._json(redeploy_scripts())
+            elif path == "/api/resolve/detect":
+                self._json(detect_resolve(write=True))
             elif path == "/api/style/preview":
                 style = str(body.get("style") or cs.DEFAULT_STYLE)
                 if style not in cs.STYLE_BY_ID:

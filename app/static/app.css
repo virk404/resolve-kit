@@ -155,6 +155,31 @@ code { font-family: var(--mono); }
 .theme-dot:hover { transform: scale(1.1); }
 .theme-dot.is-active { box-shadow: 0 0 0 1.5px var(--text-2); }
 
+/* ---------- Simple / Advanced mode ---------- */
+.mode-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.mode-label { font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--text-3); }
+.mode-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255, 255, 255, .03); }
+.mode-btn {
+  height: 23px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--text-3); font-size: 10.5px; font-weight: 650; cursor: pointer;
+  transition: background .14s, color .14s, border-color .14s;
+}
+.mode-btn:hover { color: var(--text); }
+.mode-btn.is-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+
+/* Advanced-only fields stay hidden in Simple mode until "More options" or Advanced mode is on. */
+html[data-mode="simple"] .page:not(.show-adv) .rk-adv { display: none !important; }
+html[data-mode="advanced"] .adv-more { display: none !important; }
+.adv-more { display: flex; justify-content: center; margin-top: 4px; padding-top: 14px; border-top: 1px dashed var(--border); }
+.adv-more-btn { width: 100%; justify-content: center; }
+
+.rk-help {
+  display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 4px;
+  border-radius: 50%; border: 1px solid var(--border-strong); background: rgba(255, 255, 255, .03);
+  font-size: 9.5px; font-weight: 700; line-height: 1; color: var(--text-3); cursor: help; vertical-align: middle;
+}
+.rk-help:hover, .rk-help:focus-visible { color: var(--text); border-color: var(--accent-border); }
+
 .side-status { display: flex; align-items: flex-start; gap: 9px; padding: 2px 4px 0; font-size: 11.5px; line-height: 1.4; color: var(--text-3); }
 .side-status .status-dot { margin-top: 5px; flex: none; }
 .side-status strong { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); }
@@ -376,6 +401,18 @@ select.input option { background: #141519; color: var(--text); }
 .run-actions .btn-lg { flex: 1; min-width: 0; }
 .run-actions .btn-lg span { overflow: hidden; text-overflow: ellipsis; }
 .run-meta { min-height: 17px; font-size: 11.8px; line-height: 1.45; color: var(--text-3); }
+.friendly-error {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 9px;
+  border: 1px solid rgba(226, 86, 95, .34); background: var(--red-soft); color: #eab5b9;
+  font-size: 12.3px; line-height: 1.5;
+}
+.friendly-error .fe-ico { flex: none; display: grid; place-items: center; margin-top: 1px; color: #ea7a82; }
+.friendly-error strong { display: block; margin-bottom: 2px; font-size: 12.8px; font-weight: 650; color: #fbd9dc; }
+.friendly-error div > span { display: block; }
+.console-shell.is-collapsed { display: none; }
+.console-reveal { display: flex; justify-content: flex-start; }
+.console-reveal .text-btn { padding-left: 2px; }
+.console-reveal .text-btn svg { width: 13px; height: 13px; }
 .console-shell { overflow: hidden; border-radius: 10px; border: 1px solid var(--border); background: #08090b; }
 .console-bar { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 8px 0 12px; background: #111215; border-bottom: 1px solid var(--border); }
 .console-dots { display: flex; gap: 5px; margin-right: 2px; }

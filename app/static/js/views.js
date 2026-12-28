@@ -3,20 +3,19 @@
   'use strict';
 
   RK.customDefs = {
-    overview: { title: 'Overview', group: 'Workspace', icon: 'overview', custom: 'overview' },
+    overview: { title: 'Home', group: 'Start', icon: 'overview', custom: 'overview' },
     styles: { title: 'Style Studio', group: 'Create', icon: 'palette', custom: 'styles' },
     editmachine: { title: 'Edit Machine', group: 'Create', icon: 'ramp', custom: 'editmachine', tool: 'ramp' },
     rotoscope: { title: 'Rotoscope', group: 'Create', icon: 'roto', custom: 'rotoscope', tool: 'roto' },
-    cleaner: { title: 'Disk Cleaner', group: 'Automate', icon: 'cleaner', custom: 'cleaner', tool: 'clean' },
-    scripts: { title: 'Resolve Scripts', group: 'Automate', icon: 'scripts', custom: 'scripts' }
+    cleaner: { title: 'Free up space', group: 'Batch', icon: 'cleaner', custom: 'cleaner', tool: 'clean' },
+    scripts: { title: 'Resolve menu scripts', group: 'Batch', icon: 'scripts', custom: 'scripts' }
   };
 
   RK.NAV = [
-    { label: 'Workspace', items: ['overview'] },
+    { label: 'Start', items: ['overview', 'setup'] },
     { label: 'Create', items: ['styles', 'editmachine', 'rotoscope', 'captions', 'textcut', 'reframe'] },
     { label: 'Cut & finish', items: ['autocut', 'scenes', 'audiofx', 'color', 'broll', 'qc', 'render'] },
-    { label: 'Automate', items: ['wizard', 'cleaner', 'scripts'] },
-    { label: 'System', items: ['setup'] }
+    { label: 'Batch', items: ['wizard', 'cleaner', 'scripts'] }
   ];
 
   RK.clean = { sel: {}, models: {}, older: '', mode: 'report' };
@@ -56,123 +55,151 @@
   }
   RK.recentItem = recentItem;
 
+  /* Readiness snapshot shared by Home and Setup & Help. */
+  RK.readiness = function () {
+    const meta = RK.state.meta || {};
+    const scripts = meta.scripts || [];
+    const deployed = scripts.filter(function (s) { return s.deployed; }).length;
+    const total = scripts.length;
+    const defModel = (meta.config && meta.config.whisper_model) || 'large-v3';
+    const bestCached = RK.modelCached(defModel);
+    const quickCached = RK.modelCached('small');
+    const ffOk = meta.ffmpeg !== false;
+    return {
+      ffmpeg: { ok: ffOk, label: ffOk ? 'Ready' : 'To do' },
+      scripts: { ok: total > 0 && deployed === total, deployed: deployed, total: total },
+      speech: {
+        ok: bestCached || quickCached,
+        best: bestCached,
+        quick: quickCached,
+        model: defModel
+      }
+    };
+  };
+
   RK.renderOverview = function () {
     const meta = RK.state.meta || {};
-    const disk = RK.state.disk || { total_human: '—', total_files: 0, models_human: '—', models: [] };
     const jobs = RK.state.jobs || [];
     const recent = jobs.slice(0, 6);
-    const resolveOn = !!meta.resolve_running;
-    const toolCount = (meta.tools && meta.tools.length) || 15;
-    const scriptCount = (meta.scripts && meta.scripts.length) || 12;
-
-    const visual =
-      '<div class="hero-visual" aria-hidden="true">' +
-        '<div class="mock-window">' +
-          '<div class="mock-top"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-title">ResolveKit — podcast_ep12_final.mp4</span><span class="mock-local">LOCAL</span></div>' +
-          '<div class="mock-tracks">' +
-            '<div class="mock-track"><span class="mock-track-label">V1</span><div class="mock-lane"><span class="mock-clip clip-a">Interview A</span><span class="mock-clip clip-b">B-roll</span><span class="mock-clip clip-c">Interview B</span></div></div>' +
-            '<div class="mock-track"><span class="mock-track-label">V2</span><div class="mock-lane"><span class="mock-clip clip-v clip-d">B-roll overlay</span><span class="mock-clip clip-w clip-e">Lower third</span></div></div>' +
-            '<div class="mock-track"><span class="mock-track-label">A1</span><div class="mock-lane"><span class="mock-wave" style="height:26px">' + waveBars() + '</span></div></div>' +
-            '<div class="mock-track"><span class="mock-track-label">ST1</span><div class="mock-lane"><span class="mock-clip" style="width:64%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:#e7ebf2">and that\'s how you edit in half the time…</span></div></div>' +
-          '</div>' +
-          '<div class="mock-playhead"></div>' +
-          '<div class="mock-caption">and that\'s how you edit in half the time<span class="mock-cursor"></span></div>' +
-        '</div>' +
-        '<div class="mock-float float-one">' + RK.icon('captions', 16) + '<div><strong>Captions ready</strong><span>SRT · ASS · word timings</span></div></div>' +
-        '<div class="mock-float float-two">' + RK.icon('clock', 16) + '<div><strong>Hours saved</strong><span>One click per pass</span></div></div>' +
-      '</div>';
+    const r = RK.readiness();
 
     const hero =
-      '<section class="hero-home">' +
-        '<div class="hero-home-copy">' +
-          '<div class="eyebrow">Your local post-production cockpit</div>' +
-          '<h1>Make cuts.<br><span class="grad-text">Not busywork.</span></h1>' +
-          '<p>ResolveKit Studio turns DaVinci Resolve 21 free into a one-click studio — captions, autocuts, reframes, audio, color, QC and renders, all running locally on this PC. No cloud, no subscriptions.</p>' +
-          '<div class="hero-cta">' +
-            '<button type="button" class="btn btn-primary btn-lg" data-nav="captions">' + RK.icon('captions', 17) + 'Start with Captions</button>' +
-            '<button type="button" class="btn btn-ghost btn-lg" data-action="open-palette">' + RK.icon('search', 17) + 'Explore all tools</button>' +
-          '</div>' +
-          '<div class="hero-badges">' +
-            '<span class="mini-badge">' + RK.icon('qc', 13) + '100% local — nothing uploaded</span>' +
-            '<span class="mini-badge">' + RK.icon('check', 13) + 'Resolve 21 free friendly</span>' +
-            '<span class="mini-badge">' + RK.icon('bolt', 13) + toolCount + ' tools · ' + scriptCount + ' menu scripts</span>' +
-          '</div>' +
-        '</div>' + visual +
+      '<section class="hero-start">' +
+        '<div class="eyebrow">Start here</div>' +
+        '<h1>What do you want to do?</h1>' +
+        '<p>ResolveKit gives you one-click tools for DaVinci Resolve: subtitles, cutting silence, vertical reframes, clean audio, colour, quality checks and exports. Everything runs on this PC — nothing is uploaded and no account is needed.</p>' +
+        '<div class="hero-badges">' +
+          '<span class="mini-badge">' + RK.icon('qc', 13) + '100% local — nothing uploaded</span>' +
+          '<span class="mini-badge">' + RK.icon('check', 13) + 'Works with Resolve 21 free</span>' +
+          '<span class="mini-badge">' + RK.icon('heart', 13) + 'No subscription</span>' +
+        '</div>' +
       '</section>';
 
-    const stats =
-      '<div class="stats-row">' +
-        '<button type="button" class="panel stat-card" data-nav="cleaner" title="Open Disk Cleaner">' +
-          '<span class="stat-top"><span class="stat-ico orange">' + RK.icon('cleaner', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
-          '<span class="stat-label">Outputs on disk</span><span class="stat-value">' + RK.esc(disk.total_human) + '</span>' +
-          '<span class="stat-sub">' + disk.total_files + ' file' + (disk.total_files === 1 ? '' : 's') + ' in state + tests</span>' +
-        '</button>' +
-        '<button type="button" class="panel stat-card" data-nav="cleaner" title="Manage Whisper models">' +
-          '<span class="stat-top"><span class="stat-ico">' + RK.icon('cpu', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
-          '<span class="stat-label">Whisper models</span><span class="stat-value">' + RK.esc(disk.models_human) + '</span>' +
-          '<span class="stat-sub">' + disk.models.length + ' cached in Hugging Face</span>' +
-        '</button>' +
-        '<button type="button" class="panel stat-card" data-nav="setup" title="Open Setup Check">' +
-          '<span class="stat-top"><span class="stat-ico">' + RK.icon('sparkles', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
-          '<span class="stat-label">Local engine</span><span class="stat-value">Python ' + RK.esc(meta.python_version || '—') + '</span>' +
-          '<span class="stat-sub">' + (meta.python ? 'Local interpreter · runs offline' : 'Local server') + '</span>' +
-        '</button>' +
-        '<button type="button" class="panel stat-card" data-nav="' + (resolveOn ? 'scripts' : 'setup') + '" title="' + (resolveOn ? 'Open Resolve Scripts' : 'Open Setup Check') + '">' +
-          '<span class="stat-top"><span class="stat-ico">' + RK.icon('scripts', 15) + '</span><span class="stat-go">' + RK.icon('arrowUpRight', 13) + '</span></span>' +
-          '<span class="stat-label">DaVinci Resolve</span><span class="stat-value">' + (resolveOn ? 'Running' : 'Closed') + '</span>' +
-          '<span class="stat-sub">' + (resolveOn ? 'Menu scripts are ready to use' : 'Open Resolve to run menu scripts') + '</span>' +
-        '</button>' +
-      '</div>';
-
-    const quick = [
-      { nav: 'styles', cls: '', icon: 'palette', title: 'Style Studio', desc: '62 caption looks incl. animated — preview in 16:9 or 9:16 reels, fine-tune, export.' },
-      { nav: 'editmachine', cls: '', icon: 'ramp', title: 'Edit Machine', desc: 'Draw a speed-ramp curve, bake the ramped clip offline, hand the plan to Resolve.' },
-      { nav: 'rotoscope', cls: '', icon: 'roto', title: 'Rotoscope', desc: 'Click the subject once — SAM 2.1 tracks it and exports an alpha cutout + matte for Resolve.' },
-      { nav: 'captions', cls: '', icon: 'captions', title: 'Captions', desc: 'Transcribe locally with Whisper — SRT, ASS, word timings and styled captions.' },
-      { nav: 'autocut', cls: '', icon: 'autocut', title: 'AutoCut', desc: 'Cut dead air from talking-head clips in one click.' },
-      { nav: 'reframe', cls: '', icon: 'reframe', title: 'Reframe', desc: '9:16, 1:1 and PiP variants with face tracking.' }
+    const goals = [
+      { nav: 'captions', icon: 'captions', title: 'Add subtitles', desc: 'Turn the talking in your video into captions and subtitle files.' },
+      { nav: 'autocut', icon: 'autocut', title: 'Cut out the silence', desc: 'Trim the quiet gaps from a talking video and get a cut list.' },
+      { nav: 'reframe', icon: 'reframe', title: 'Make it vertical', desc: 'Turn landscape footage into a Reel or Short with face tracking.' },
+      { nav: 'audiofx', icon: 'audiofx', title: 'Clean up the sound', desc: 'Remove hiss, even out loudness, or find the beat in a track.' },
+      { nav: 'render', icon: 'render', title: 'Export a video', desc: 'Make a YouTube, Shorts or review MP4 — or trim and export at once.' },
+      { nav: 'wizard', icon: 'wizard', title: 'Finish a whole folder', desc: 'Batch runs captions, cutting, reframing, checks and exports for you.' }
     ];
-    let quickHTML = '<div class="quick-grid">';
-    quick.forEach(function (q) {
-      quickHTML += '<button type="button" class="panel quick-card ' + q.cls + '" data-nav="' + q.nav + '">' +
-        '<span class="quick-top"><span class="quick-ico">' + RK.icon(q.icon, 19) + '</span><span class="quick-arrow">' + RK.icon('arrowUpRight', 14) + '</span></span>' +
-        '<span class="quick-title">' + q.title + '</span><span class="quick-desc">' + q.desc + '</span>' +
+    let goalsHTML = '<div class="goal-grid">';
+    goals.forEach(function (g) {
+      goalsHTML += '<button type="button" class="panel goal-card" data-nav="' + g.nav + '">' +
+        '<span class="goal-ico">' + RK.icon(g.icon, 19) + '</span>' +
+        '<span class="goal-copy"><span class="goal-title">' + g.title + RK.icon('arrowUpRight', 14) + '</span>' +
+        '<span class="goal-desc">' + g.desc + '</span></span>' +
       '</button>';
     });
-    quickHTML += '</div>';
+    goalsHTML += '</div>';
+
+    let speechText;
+    if (r.speech.best) speechText = 'Ready — the “Best” speech model is downloaded.';
+    else if (r.speech.quick) speechText = 'The Quick model is ready. “Best” downloads the first time you use it.';
+    else speechText = 'Not downloaded yet. Subtitles need it once (about 3 GB).';
+
+    const readyRows =
+      '<div class="ready-row ' + (r.ffmpeg.ok ? 'is-ok' : 'is-todo') + '">' +
+        '<span class="ready-ico">' + RK.icon(r.ffmpeg.ok ? 'check' : 'alert', 15) + '</span>' +
+        '<span class="ready-copy"><strong>Video engine</strong><span>' + (r.ffmpeg.ok ? 'ffmpeg is ready on this PC.' : 'ffmpeg is missing — run Setup.cmd again to install it.') + '</span></span>' +
+        (r.ffmpeg.ok ? '<span class="ready-ok-tag">Ready</span>' : '<button type="button" class="btn btn-ghost btn-sm" data-nav="setup">Fix</button>') +
+      '</div>' +
+      '<div class="ready-row ' + (r.scripts.ok ? 'is-ok' : 'is-todo') + '">' +
+        '<span class="ready-ico">' + RK.icon(r.scripts.ok ? 'check' : 'clock', 15) + '</span>' +
+        '<span class="ready-copy"><strong>Resolve menu scripts</strong><span>' + (r.scripts.ok ? 'All ' + r.scripts.total + ' scripts are installed in DaVinci Resolve.' : r.scripts.deployed + ' of ' + r.scripts.total + ' scripts installed. One click finishes the job.') + '</span></span>' +
+        (r.scripts.ok ? '<span class="ready-ok-tag">Ready</span>' : '<button type="button" class="btn btn-ghost btn-sm" data-nav="setup">Fix</button>') +
+      '</div>' +
+      '<div class="ready-row ' + (r.speech.ok ? 'is-ok' : 'is-todo') + '">' +
+        '<span class="ready-ico">' + RK.icon(r.speech.ok ? 'check' : 'clock', 15) + '</span>' +
+        '<span class="ready-copy"><strong>Speech model</strong><span>' + RK.esc(speechText) + '</span></span>' +
+        (r.speech.ok ? '<span class="ready-ok-tag">Ready</span>' : '<button type="button" class="btn btn-ghost btn-sm" data-nav="setup">Fix</button>') +
+      '</div>';
+
+    const speechAction = (r.speech.best && r.speech.quick) ? '' :
+      '<div class="ready-foot"><button type="button" class="btn btn-soft btn-sm" data-action="download-model" id="homeDownloadModel">' +
+        RK.icon('download', 14) + ' Download speech model now</button></div>';
+
+    const detailRows = [
+      ['ResolveKit Studio', 'v0.1.1'],
+      ['Python', RK.esc(meta.python_version || '—') + ' · ' + RK.esc(RK.maskHome(meta.python || '') || 'local')],
+      ['Resolve install', RK.esc(RK.maskHome((meta.config && meta.config.resolve_install_dir) || '') || 'Not set yet')],
+      ['Resolve status', meta.resolve_running ? 'Open' : 'Not open'],
+      ['Suite folder', RK.esc(RK.maskHome(meta.suite_root || '') || '—')],
+      ['Outputs folder', RK.esc(RK.maskHome(meta.state_dir || '') || '—')]
+    ];
+    let detailsHTML = '<div class="info-list">';
+    detailRows.forEach(function (row) {
+      detailsHTML += '<div class="info-row"><div class="info-key">' + RK.esc(row[0]) + '</div><div class="info-val">' + row[1] + '</div></div>';
+    });
+    detailsHTML += '</div>';
+
+    const readiness =
+      '<section class="panel ready-panel">' +
+        '<div class="sub-head"><div><div class="eyebrow">Readiness</div><h2>Is everything ready?</h2></div>' +
+        '<button type="button" class="text-btn" data-nav="setup">Setup &amp; Help ' + RK.icon('arrowRight', 13) + '</button></div>' +
+        '<div class="ready-list">' + readyRows + '</div>' + speechAction +
+        RK.details('Details', detailsHTML + '<div style="height:10px"></div>', false) +
+      '</section>';
 
     const recentHTML = recent.length
       ? recent.map(recentItem).join('')
-      : '<div class="empty-state">' + RK.icon('history', 22) + '<strong>No runs yet</strong>Pick a tool and press Run — your last 30 runs show up here.</div>';
+      : '<div class="empty-state">' + RK.icon('history', 22) + '<strong>No runs yet</strong>Pick something above and press Run — your last runs show up here.</div>';
 
-    const steps = [
-      ['01', 'Drop your clips in one folder', 'Any folder of MP4/MOV footage works — the Wizard never touches your originals.'],
-      ['02', 'Run the Wizard (or Captions)', 'Transcribe locally with Whisper; word timings, SRT and maps are saved.'],
-      ['03', 'Tighten with Text Edit or AutoCut', 'Delete filler words from the transcript, or cut dead air automatically.'],
-      ['04', 'Reframe, polish audio, add B-roll', 'Make 9:16 variants, clean the voice, drop in titles and matched B-roll.'],
-      ['05', 'QC, then render', 'Audit the cut for black frames, freezes and loudness — then export.']
+    const recentPanel =
+      '<section class="panel recent-home">' +
+        '<div class="sub-head"><div><div class="eyebrow">Activity</div><h2>Recent runs</h2></div>' +
+        '<button type="button" class="text-btn" data-action="open-activity">View all ' + RK.icon('arrowRight', 13) + '</button></div>' +
+        '<div class="recent-list">' + recentHTML + '</div>' +
+      '</section>';
+
+    const more = [
+      { nav: 'textcut', icon: 'textcut', title: 'Edit by text' },
+      { nav: 'scenes', icon: 'scenes', title: 'Find scene cuts' },
+      { nav: 'broll', icon: 'broll', title: 'B-roll & titles' },
+      { nav: 'color', icon: 'color', title: 'Colour & looks' },
+      { nav: 'qc', icon: 'qc', title: 'Quality Check' },
+      { nav: 'styles', icon: 'palette', title: 'Caption looks' },
+      { nav: 'editmachine', icon: 'ramp', title: 'Speed ramps' },
+      { nav: 'rotoscope', icon: 'roto', title: 'Cut out a subject' },
+      { nav: 'scripts', icon: 'scripts', title: 'Resolve menu scripts' }
     ];
-    let stepsHTML = '';
-    steps.forEach(function (s) {
-      stepsHTML += '<div class="wf-step"><span class="wf-num">' + s[0] + '</span><div class="wf-copy"><strong>' + s[1] + '</strong><span>' + s[2] + '</span></div></div>';
+    let moreHTML = '<div class="more-tools">';
+    more.forEach(function (m) {
+      moreHTML += '<button type="button" class="more-tool" data-nav="' + m.nav + '">' + RK.icon(m.icon, 14) + m.title + '</button>';
     });
+    moreHTML += '</div>';
 
-    const lower =
-      '<div class="home-lower">' +
-        '<section class="panel recent-panel">' +
-          '<div class="sub-head"><div><div class="eyebrow">Activity</div><h2>Recent runs</h2></div>' +
-          '<button type="button" class="text-btn" data-action="open-activity">View all ' + RK.icon('arrowRight', 13) + '</button></div>' +
-          '<div class="recent-list">' + recentHTML + '</div>' +
-        '</section>' +
-        '<section class="panel workflow-panel">' +
-          '<div class="sub-head"><div><div class="eyebrow">Suggested path</div><h2>A finished short, start to end</h2></div></div>' +
-          '<div class="workflow-steps">' + stepsHTML + '</div>' +
-          '<div class="workflow-foot"><span>Every output lands under <code>state\\</code> — clear it any time from Disk Cleaner.</span>' +
-          '<button type="button" class="text-btn" data-nav="wizard">Open Wizard ' + RK.icon('arrowRight', 13) + '</button></div>' +
-        '</section>' +
-      '</div>';
+    const morePanel =
+      '<section class="panel more-panel">' +
+        '<div class="sub-head"><div><div class="eyebrow">More tools</div><h2>Everything else ResolveKit can do</h2></div>' +
+        '<button type="button" class="text-btn" data-action="open-palette">' + RK.icon('search', 13) + 'Search all tools</button></div>' +
+        moreHTML +
+        '<div class="field-hint">Hover any tool in the sidebar to see what it does. Switch to Advanced in the sidebar if you want every technical option in view.</div>' +
+      '</section>';
 
-    return '<div class="page">' + hero + stats + quickHTML + lower + '</div>';
+    return '<div class="page">' + hero + goalsHTML +
+      '<div class="home-cols">' + readiness + recentPanel + '</div>' + morePanel +
+    '</div>';
   };
 
   /* ======================================================================
@@ -180,8 +207,8 @@
      ====================================================================== */
   RK.cleanerDef = function () {
     return {
-      title: 'Disk Cleaner', eyebrow: 'Automate · Disk Cleaner', heading: 'Reclaim space. Keep the good stuff.',
-      blurb: 'See exactly what resolve-kit has written to disk, preview what would be removed, then clear it — one category or all at once. Whisper models are managed separately so you only re-download them on purpose.',
+      title: 'Free up space', eyebrow: 'Batch · Free up space', heading: 'Reclaim space. Keep the good stuff.',
+      blurb: 'See what ResolveKit has saved on this PC, preview what would be removed, then clear it — one category or all at once. Source videos, your settings and installed Resolve scripts are never touched.',
       tags: ['Report · Preview · Delete', 'Never touches source files', 'Models kept separate'],
       icon: 'cleaner'
     };
@@ -202,7 +229,7 @@
         '<input class="clean-check" type="checkbox" ' + attr + (on ? ' checked' : '') + (empty ? ' disabled' : '') + '>' +
         '<span class="clean-check-ui">' + RK.icon('check', 11) + '</span>' +
         '<span class="clean-info"><span class="clean-name">' + RK.esc(name) +
-          (isModel ? '<span class="badge" style="border-color:rgba(183,148,255,.28);background:rgba(183,148,255,.09);color:#d4c2ff">AI model</span>' : '') +
+          (isModel ? '<span class="badge" style="border-color:rgba(183,148,255,.28);background:rgba(183,148,255,.09);color:#d4c2ff">Speech model</span>' : '') +
           (empty ? '<span class="badge">empty</span>' : '') +
         '</span><span class="clean-hint">' + hint + '</span></span>' +
         '<span class="clean-meta"><strong>' + RK.esc(human) + '</strong><span>' + files + ' file' + (files === 1 ? '' : 's') + '</span></span>' +
@@ -290,7 +317,7 @@
     let body = '';
     body += '<div class="clean-overview">' +
       '<div class="disk-ov"><span class="disk-ov-label">Outputs on disk</span><strong>' + RK.esc(disk.total_human) + '</strong><span>' + disk.total_files + ' files · state + tests + cache</span></div>' +
-      '<div class="disk-ov"><span class="disk-ov-label">Whisper models</span><strong>' + RK.esc(disk.models_human) + '</strong><span>' + disk.models.length + ' cached · Hugging Face</span></div>' +
+      '<div class="disk-ov"><span class="disk-ov-label">Speech models</span><strong>' + RK.esc(disk.models_human) + '</strong><span>' + disk.models.length + ' downloaded · one-time</span></div>' +
     '</div>';
     body += '<div class="clean-selection' + (sel.count ? ' has-selection' : '') + '" id="cleanSelection"><span class="clean-selection-dot"></span><span id="cleanSelectionText">' + RK.esc(RK.cleanerSelectionText()) + '</span></div>';
 
@@ -313,9 +340,9 @@
     }
 
     body += '<div class="clean-section">' +
-      '<div class="clean-section-head"><span>Whisper models · Hugging Face cache</span><span>' + disk.models.length + ' installed</span></div>' +
+      '<div class="clean-section-head"><span>Speech models · for subtitles</span><span>' + disk.models.length + ' downloaded</span></div>' +
       '<div class="clean-list">' + (disk.models.length ? disk.models.map(function (m) { return cleanRow(m, true); }).join('')
-        : '<div class="clean-empty-note">No Whisper models cached yet.</div>') + '</div>' +
+        : '<div class="clean-empty-note">No speech models downloaded yet.</div>') + '</div>' +
       '<div class="field-hint">Deleting a model frees a lot of space, but it will download again the next time you transcribe with it. ' +
       (disk.hf_dir ? 'Location: <code>' + RK.esc(disk.hf_dir) + '</code>' : '') + '</div>' +
     '</div>';
@@ -376,8 +403,8 @@
     const hero =
       '<section class="page-hero">' +
         '<div class="hero-icon">' + RK.icon('scripts', 27) + '</div>' +
-        '<div class="hero-copy"><div class="eyebrow">Automate · Inside Resolve</div><h1>Run ResolveKit from inside Resolve.</h1>' +
-        '<p>Resolve 21 free runs in-app menu scripts, so you can caption, place subtitles and drop markers without leaving the edit page. Install once, then use <code>Workspace › Scripts</code>.</p>' +
+        '<div class="hero-copy"><div class="eyebrow">Batch · Inside Resolve</div><h1>Run ResolveKit from inside Resolve.</h1>' +
+        '<p>DaVinci Resolve 21 free can run small helper scripts from its own menu. That means you can caption, place subtitles and add markers without leaving the edit page. Install them once, then pick them from <code>Workspace › Scripts</code>.</p>' +
         '<div class="hero-tags"><span class="badge badge-accent">Workspace › Scripts</span><span class="badge">Resolve 21 free</span><span class="badge badge-cyan">' + deployed + ' of ' + total + ' scripts deployed</span></div></div>' +
       '</section>';
 
@@ -404,11 +431,11 @@
 
     const deploy =
       '<section class="panel deploy-panel">' +
-        '<div class="eyebrow">Deployment</div><h3>Menu scripts</h3>' +
+        '<div class="eyebrow">Install</div><h3>Menu scripts</h3>' +
         '<div class="deploy-stat"><strong>' + deployed + '<span> / ' + total + '</span></strong><span>installed in Resolve</span></div>' +
         '<div class="deploy-path"><span>Installed folder</span><code>' + RK.esc(RK.maskHome(meta.scripts_deployed_dir) || '—') + '</code></div>' +
         '<div class="deploy-actions">' +
-          '<button type="button" class="btn btn-primary btn-sm" data-action="redeploy" id="redeployBtn">' + RK.icon('refresh', 14) + ' <span>Redeploy scripts</span></button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="redeploy" id="redeployBtn">' + RK.icon('refresh', 14) + ' <span>Install menu scripts</span></button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="scripts_deployed">' + RK.icon('folder', 14) + ' Open folder</button>' +
           '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="scripts">' + RK.icon('file', 14) + ' Source</button>' +
         '</div>' +
@@ -435,8 +462,160 @@
     return '<div class="page">' + hero +
       '<div class="scripts-top">' + guide + deploy + '</div>' +
       '<div class="scripts-head"><div><div class="eyebrow">The toolkit</div><h2>' + total + ' menu scripts</h2></div>' +
-      '<span class="scripts-count">' + (allOn ? 'All installed — open Workspace › Scripts in Resolve' : 'Redeploy to install the missing scripts') + '</span></div>' +
+      '<span class="scripts-count">' + (allOn ? 'All installed — open Workspace › Scripts in Resolve' : 'Press Install menu scripts to add the missing ones') + '</span></div>' +
       '<div class="scripts-grid">' + cards + '</div>' +
+    '</div>';
+  };
+
+  /* ======================================================================
+     SETUP & HELP
+     ====================================================================== */
+  RK.renderSetup = function () {
+    const meta = RK.state.meta || {};
+    const disk = RK.state.disk || {};
+    const r = RK.readiness();
+    const scripts = meta.scripts || [];
+    const def = RK.pageDef('setup') || {};
+    const cfg = meta.config || {};
+    const rawDir = cfg.resolve_install_dir || '';
+    const dirOk = !!rawDir && meta.resolve_configured !== false;
+    const jobId = RK.state.pageJob && RK.state.pageJob['setup'];
+    const jobEntry = jobId && RK.state.jobEntries ? RK.state.jobEntries[jobId] : null;
+    const downloading = !!(jobEntry && jobEntry.tool === 'download_model' && jobEntry.status === 'running');
+
+    const hero =
+      '<section class="page-hero">' +
+        '<div class="hero-icon">' + RK.icon('setup', 27) + '</div>' +
+        '<div class="hero-copy"><div class="eyebrow">Start · Setup &amp; Help</div><h1>Set up once. Then just edit.</h1>' +
+        '<p>Three things need to be in place before the tools can do their best work: the video engine, the Resolve menu scripts and the speech model. Each card below tells you if it is ready — and gives you a button if it is not.</p>' +
+        '<div class="hero-tags"><span class="badge">Video engine</span><span class="badge">Resolve menu scripts</span><span class="badge">Speech model</span></div></div>' +
+      '</section>';
+
+    /* 1. Video engine (ffmpeg) */
+    let ffCard;
+    if (r.ffmpeg.ok) {
+      ffCard =
+        '<div class="setup-card is-ok">' +
+          '<span class="setup-ico">' + RK.icon('check', 19) + '</span>' +
+          '<div class="setup-copy"><h3>Video engine <span class="setup-pill is-ok">Ready</span></h3>' +
+            '<p>ffmpeg is installed on this PC. Cutting, reframing, audio clean-up and exporting all use it.</p></div>' +
+        '</div>';
+    } else {
+      ffCard =
+        '<div class="setup-card is-todo">' +
+          '<span class="setup-ico">' + RK.icon('alert', 19) + '</span>' +
+          '<div class="setup-copy"><h3>Video engine <span class="setup-pill is-todo">To do</span></h3>' +
+            '<p>ffmpeg is missing. The tools that read or write video need it.</p>' +
+            '<p class="setup-hint">Close this window, open the ResolveKit folder and double-click <code>Setup.cmd</code> again. It will offer to install ffmpeg for you (you just answer yes or no).</p></div>' +
+          '<div class="setup-side"><button type="button" class="btn btn-ghost btn-sm" data-open="suite">' + RK.icon('folder', 14) + ' Open folder</button></div>' +
+        '</div>';
+    }
+
+    /* 2. Resolve menu scripts */
+    const scriptsOk = r.scripts.ok;
+    const scriptsCard =
+      '<div class="setup-card ' + (scriptsOk ? 'is-ok' : 'is-todo') + '">' +
+        '<span class="setup-ico">' + RK.icon(scriptsOk ? 'check' : 'scripts', 19) + '</span>' +
+        '<div class="setup-copy"><h3>Resolve menu scripts ' +
+          (scriptsOk ? '<span class="setup-pill is-ok">' + r.scripts.deployed + ' of ' + r.scripts.total + ' installed</span>'
+                     : '<span class="setup-pill is-todo">' + r.scripts.deployed + ' of ' + r.scripts.total + ' installed</span>') + '</h3>' +
+          '<p>These add ResolveKit to <code>Workspace › Scripts</code> inside DaVinci Resolve — captions, subtitle placement, silence and scene markers, Text+ captions, speed ramps and rotoscope.</p>' +
+          (!scriptsOk && r.scripts.total ? '<p>Press the button and we will copy the ' + (r.scripts.total - r.scripts.deployed) + ' missing script' + ((r.scripts.total - r.scripts.deployed) === 1 ? '' : 's') + ' into Resolve. Restart Resolve afterwards.</p>' : '') +
+        '</div>' +
+        '<div class="setup-side"><button type="button" class="btn ' + (scriptsOk ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-action="redeploy" id="redeployBtn">' +
+          RK.icon('refresh', 14) + ' <span>' + (scriptsOk ? 'Reinstall menu scripts' : 'Install menu scripts') + '</span></button></div>' +
+      '</div>';
+
+    /* 3. Speech model */
+    let speechPill, speechText;
+    if (r.speech.best) {
+      speechPill = '<span class="setup-pill is-ok">Downloaded</span>';
+      speechText = 'The “Best” speech model is downloaded and ready. Subtitles and Text Edit now run fully offline.';
+    } else if (r.speech.quick) {
+      speechPill = '<span class="setup-pill is-todo">Quick ready</span>';
+      speechText = 'The Quick speech model is ready. Download “Best” for the cleanest subtitles (about 3 GB, one time).';
+    } else {
+      speechPill = '<span class="setup-pill is-todo">Not downloaded</span>';
+      speechText = 'Subtitles need a speech model. “Best” is about 3 GB and gives the cleanest captions; “Quick” is about 0.5 GB. Either is a one-time download, then it works offline.';
+    }
+    let speechBtn = '';
+    if (!r.speech.best) {
+      speechBtn = '<div class="setup-side"><button type="button" class="btn ' + (r.speech.ok ? 'btn-ghost' : 'btn-primary') + ' btn-sm" data-action="download-model" id="setupDownloadModel"' + (downloading ? ' disabled' : '') + '>' +
+        RK.icon('download', 14) + ' <span>' + (downloading ? 'Downloading…' : (r.speech.quick ? 'Download Best model' : 'Download speech model now')) + '</span></button></div>';
+    }
+    const speechCard =
+      '<div class="setup-card ' + (r.speech.best ? 'is-ok' : 'is-todo') + '">' +
+        '<span class="setup-ico">' + RK.icon(r.speech.best ? 'check' : 'captions', 19) + '</span>' +
+        '<div class="setup-copy"><h3>Speech model <span class="setup-pill ' + (r.speech.ok ? 'is-ok' : 'is-todo') + '">' + (r.speech.best ? 'Downloaded' : (r.speech.quick ? 'Quick ready' : 'Not downloaded')) + '</span></h3>' +
+          '<p>' + RK.esc(speechText) + '</p>' +
+          (downloading ? '<p>The download runs in the output panel on the right. You can keep using other tools while it finishes.</p>' : '') +
+        '</div>' + speechBtn +
+      '</div>';
+
+    /* 4. DaVinci Resolve app location */
+    let resolveCard;
+    if (dirOk) {
+      resolveCard =
+        '<div class="setup-card is-ok">' +
+          '<span class="setup-ico">' + RK.icon('check', 19) + '</span>' +
+          '<div class="setup-copy"><h3>DaVinci Resolve <span class="setup-pill is-ok">Found</span></h3>' +
+            '<p>ResolveKit knows where DaVinci Resolve is installed: <code>' + RK.esc(RK.maskHome(rawDir)) + '</code>' + (meta.resolve_running ? ' — and it is open right now.' : '.') + '</p></div>' +
+          '<div class="setup-side"><button type="button" class="btn btn-ghost btn-sm" data-action="find-resolve" id="findResolveBtn">' + RK.icon('search', 14) + ' <span>Find again</span></button></div>' +
+        '</div>';
+    } else {
+      resolveCard =
+        '<div class="setup-card is-todo">' +
+          '<span class="setup-ico">' + RK.icon('search', 19) + '</span>' +
+          '<div class="setup-copy"><h3>DaVinci Resolve <span class="setup-pill is-todo">Not set yet</span></h3>' +
+            (rawDir
+              ? '<p>The saved Resolve folder (<code>' + RK.esc(RK.maskHome(rawDir)) + '</code>) could not be found. It may have been moved or uninstalled.</p>'
+              : '<p>We have not found DaVinci Resolve on this PC yet. Install DaVinci Resolve 21 (free) first, then press the button — ResolveKit will look in the usual places and remember where it is.</p>') +
+          '</div>' +
+          '<div class="setup-side"><button type="button" class="btn btn-primary btn-sm" data-action="find-resolve" id="findResolveBtn">' + RK.icon('search', 14) + ' <span>Find Resolve on this PC</span></button></div>' +
+        '</div>';
+    }
+
+    const infoRows = [
+      ['Version', 'ResolveKit Studio 0.1.1'],
+      ['Python', RK.esc(meta.python_version || '—') + ' · ' + RK.esc(RK.maskHome(meta.python || '') || '—')],
+      ['Suite folder', RK.esc(RK.maskHome(meta.suite_root || '') || '—')],
+      ['Outputs folder', RK.esc(RK.maskHome(meta.state_dir || '') || '—')],
+      ['Resolve install', RK.esc(RK.maskHome(rawDir) || 'Not set')],
+      ['Resolve status', meta.resolve_running ? 'Open' : 'Not open'],
+      ['Menu scripts folder', RK.esc(RK.maskHome(meta.scripts_deployed_dir || '') || '—')],
+      ['Speech model in config', RK.esc(cfg.whisper_model || 'large-v3') + ' · ' + (disk.hf_dir ? RK.esc(RK.maskHome(disk.hf_dir)) : 'Hugging Face cache')],
+      ['Local app', RK.esc(typeof location !== 'undefined' ? location.origin : 'http://127.0.0.1:8765')]
+    ];
+    let infoHTML = '<div class="info-list">';
+    infoRows.forEach(function (row) {
+      infoHTML += '<div class="info-row"><div class="info-key">' + RK.esc(row[0]) + '</div><div class="info-val">' + row[1] + '</div></div>';
+    });
+    infoHTML += '</div>';
+
+    const advanced =
+      '<details class="advanced setup-advanced rk-adv" id="setupAdvanced">' +
+        '<summary>' + RK.icon('code', 15) + '<span>Advanced details &amp; files</span><span class="adv-chev">' + RK.icon('chevronDown', 13) + '</span></summary>' +
+        '<div class="advanced-body">' + infoHTML +
+          '<div class="setup-actions">' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="config">' + RK.icon('file', 14) + ' Open config.json</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="readme">' + RK.icon('book', 14) + ' Open README</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="scripts">' + RK.icon('folder', 14) + ' Open scripts folder</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="state">' + RK.icon('folder', 14) + ' Open outputs folder</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" data-open="suite">' + RK.icon('folder', 14) + ' Open ResolveKit folder</button>' +
+          '</div>' +
+          '<div class="field-hint">Press <strong>Run full check</strong> in the panel on the right for a detailed pass/fail report of every engine, package and path.</div>' +
+        '</div>' +
+      '</details>';
+
+    const left =
+      '<section class="panel form-card">' +
+        '<div class="panel-head"><div><div class="eyebrow">Setup</div><h2>What needs setting up?</h2>' +
+        '<p>Press the buttons on any card that is not ready. Nothing here changes your videos, and all downloads stay on this PC.</p></div></div>' +
+        '<div class="form-body"><div class="setup-stack">' + ffCard + scriptsCard + speechCard + resolveCard + '</div>' + advanced + '</div>' +
+      '</section>';
+
+    return '<div class="page">' + hero +
+      '<div class="tool-layout"><div class="tool-form-col">' + left + '</div>' + RK.runCardHTML('setup', def) + '</div>' +
     '</div>';
   };
 })(window.RK);

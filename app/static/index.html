@@ -6,6 +6,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0b0c0e">
   <title>ResolveKit Studio</title>
+  <script>
+    /* Apply the saved Simple/Advanced mode before first paint so nothing flashes. */
+    try { document.documentElement.dataset.mode = localStorage.getItem('rk_mode_v1') === 'advanced' ? 'advanced' : 'simple'; }
+    catch (e) { document.documentElement.dataset.mode = 'simple'; }
+  </script>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css">
   <link rel="stylesheet" href="/static/views.css">
@@ -33,7 +38,7 @@
       </a>
       <nav class="nav" id="navList" aria-label="Tools"></nav>
       <div class="sidebar-foot">
-        <button class="disk-mini" type="button" data-nav="cleaner" id="diskMini" title="Open Disk Cleaner">
+        <button class="disk-mini" type="button" data-nav="cleaner" id="diskMini" title="Open Free up space">
           <span class="disk-mini-top">
             <span class="disk-mini-title"><span class="disk-mini-ic" id="diskMiniIcon"></span>Disk footprint</span>
             <span class="disk-mini-arrow" id="diskMiniArrow"></span>
@@ -45,6 +50,13 @@
           </span>
           <span class="disk-split" aria-hidden="true"><i class="disk-split-out" id="diskSplitOut"></i><i class="disk-split-mod" id="diskSplitMod"></i></span>
         </button>
+        <div class="mode-row" role="group" aria-label="Interface mode">
+          <span class="mode-label" title="Simple hides the technical options. Advanced shows everything.">Mode</span>
+          <div class="mode-seg" id="modeSeg">
+            <button type="button" class="mode-btn is-active" data-action="set-mode" data-mode="simple" aria-pressed="true" title="Just the essentials">Simple</button>
+            <button type="button" class="mode-btn" data-action="set-mode" data-mode="advanced" aria-pressed="false" title="Show every option">Advanced</button>
+          </div>
+        </div>
         <div class="theme-row" role="group" aria-label="Accent colour">
           <span class="theme-label">Accent</span>
           <div class="theme-dots">
@@ -65,9 +77,9 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <div class="crumbs" aria-label="Breadcrumb">
-          <span class="crumb-root">Workspace</span>
+          <span class="crumb-root">Start</span>
           <span class="crumb-sep">/</span>
-          <span class="crumb-cur" id="crumbCur">Overview</span>
+          <span class="crumb-cur" id="crumbCur">Home</span>
         </div>
         <div class="topbar-actions">
           <button class="search-trigger" id="openSearch" type="button" aria-label="Search tools and actions">
@@ -116,7 +128,7 @@
   <div class="boot" id="boot">
     <div class="boot-ring"></div>
     <div class="boot-title">ResolveKit Studio</div>
-    <div class="boot-sub" id="bootSub">Warming up your local studio…</div>
+    <div class="boot-sub" id="bootSub">Starting your local studio…</div>
   </div>
 
   <noscript>

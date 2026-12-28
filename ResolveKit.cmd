@@ -14,8 +14,8 @@ if errorlevel 1 (
     set "PY=%LOCALAPPDATA%\Programs\Python\Python311\python.exe"
   ) else (
     echo.
-    echo   Python 3.11+ was not found on PATH.
-    echo   Run install.ps1 first, or install Python from python.org and tick "Add to PATH".
+    echo   Python 3.11+ was not found on your PC.
+    echo   Double-click Setup.cmd first - it installs Python, ffmpeg and everything else.
     echo.
     pause
     exit /b 1
