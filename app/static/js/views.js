@@ -13,7 +13,7 @@
 
   RK.NAV = [
     { label: 'Start', items: ['overview', 'setup'] },
-    { label: 'Create', items: ['styles', 'editmachine', 'rotoscope', 'captions', 'textcut', 'reframe'] },
+    { label: 'Create', items: ['styles', 'editmachine', 'rotoscope', 'reelrecipe', 'captions', 'textcut', 'reframe'] },
     { label: 'Cut & finish', items: ['autocut', 'scenes', 'audiofx', 'color', 'broll', 'qc', 'render'] },
     { label: 'Batch', items: ['wizard', 'cleaner', 'scripts'] }
   ];
@@ -96,6 +96,7 @@
       '</section>';
 
     const goals = [
+      { nav: 'reelrecipe', icon: 'reel', title: 'Break down a Reel', desc: 'Turn a reference Reel into a recipe, a step-by-step guide and a rebuilt draft.' },
       { nav: 'captions', icon: 'captions', title: 'Add subtitles', desc: 'Turn the talking in your video into captions and subtitle files.' },
       { nav: 'autocut', icon: 'autocut', title: 'Cut out the silence', desc: 'Trim the quiet gaps from a talking video and get a cut list.' },
       { nav: 'reframe', icon: 'reframe', title: 'Make it vertical', desc: 'Turn landscape footage into a Reel or Short with face tracking.' },
@@ -140,7 +141,7 @@
         RK.icon('download', 14) + ' Download speech model now</button></div>';
 
     const detailRows = [
-      ['ResolveKit Studio', 'v0.1.1'],
+      ['ResolveKit Studio', 'v0.1.2'],
       ['Python', RK.esc(meta.python_version || '—') + ' · ' + RK.esc(RK.maskHome(meta.python || '') || 'local')],
       ['Resolve install', RK.esc(RK.maskHome((meta.config && meta.config.resolve_install_dir) || '') || 'Not set yet')],
       ['Resolve status', meta.resolve_running ? 'Open' : 'Not open'],
@@ -181,6 +182,7 @@
       { nav: 'styles', icon: 'palette', title: 'Caption looks' },
       { nav: 'editmachine', icon: 'ramp', title: 'Speed ramps' },
       { nav: 'rotoscope', icon: 'roto', title: 'Cut out a subject' },
+      { nav: 'reelrecipe', icon: 'reel', title: 'Reel Recipe' },
       { nav: 'scripts', icon: 'scripts', title: 'Resolve menu scripts' }
     ];
     let moreHTML = '<div class="more-tools">';
@@ -390,7 +392,8 @@
     'kit_10_clear_markers.py': { tag: 'Markers', cls: 't-green', icon: 'trash' },
     'kit_12_styled_textplus_captions.py': { tag: 'Text+', cls: 't-cyan', icon: 'palette' },
     'kit_13_speed_ramp.py': { tag: 'Retime', cls: 't-green', icon: 'ramp' },
-    'kit_14_rotoscope.py': { tag: 'Matte', cls: 't-cyan', icon: 'roto' }
+    'kit_14_rotoscope.py': { tag: 'Matte', cls: 't-cyan', icon: 'roto' },
+    'kit_15_reel_recipe.py': { tag: 'Recipe', cls: 't-green', icon: 'reel' }
   };
 
   RK.renderScripts = function () {
@@ -414,7 +417,8 @@
       ['3', 'Caption with kit_03 / 04 / 05', 'A console window opens, runs Whisper locally and writes SRT, ASS, words and the V1 map into <code>state\\</code>.'],
       ['4', 'Place subtitles with kit_06', 'Run <code>kit_06_import_latest_srt</code> once the console finishes — the newest SRT lands on subtitle track 1 (ST1).'],
       ['5', 'Markers, Text+ & speed ramps', '<code>kit_07</code> silence, <code>kit_08</code> scenes, <code>kit_09</code> V1 cuts, <code>kit_10</code> clears markers, <code>kit_01</code> creates the standard bins, <code>kit_12</code> places the latest captions as styled Text+ titles above V1, <code>kit_13</code> applies the latest Edit Machine speed ramp (Orange <code>RAMP</code> markers + best-effort retime).'],
-      ['6', 'Cut a subject out with kit_14', '<code>kit_14</code> takes the latest Rotoscope result: imports the RGBA cutout and luma matte into the Media Pool and lays the cutout on V2 above the source clip on V1, aligned to the tracked range.']
+      ['6', 'Cut a subject out with kit_14', '<code>kit_14</code> takes the latest Rotoscope result: imports the RGBA cutout and luma matte into the Media Pool and lays the cutout on V2 above the source clip on V1, aligned to the tracked range.'],
+      ['7', 'Rebuild a Reel with kit_15', '<code>kit_15</code> takes the latest Reel Recipe result: imports <code>draft.mp4</code>, creates a timeline, adds coloured shot / cut / SFX / ramp / text markers and places <code>captions.srt</code> on ST1.']
     ];
     let stepsHTML = '';
     steps.forEach(function (s) {
@@ -576,7 +580,7 @@
     }
 
     const infoRows = [
-      ['Version', 'ResolveKit Studio 0.1.1'],
+      ['Version', 'ResolveKit Studio 0.1.2'],
       ['Python', RK.esc(meta.python_version || '—') + ' · ' + RK.esc(RK.maskHome(meta.python || '') || '—')],
       ['Suite folder', RK.esc(RK.maskHome(meta.suite_root || '') || '—')],
       ['Outputs folder', RK.esc(RK.maskHome(meta.state_dir || '') || '—')],
@@ -586,6 +590,10 @@
       ['Speech model in config', RK.esc(cfg.whisper_model || 'large-v3') + ' · ' + (disk.hf_dir ? RK.esc(RK.maskHome(disk.hf_dir)) : 'Hugging Face cache')],
       ['Local app', RK.esc(typeof location !== 'undefined' ? location.origin : 'http://127.0.0.1:8765')]
     ];
+    const rrOpt = (meta.reel_recipe && meta.reel_recipe.optional) || {};
+    infoRows.push(['Reel Recipe add-ons', 'Demucs stems: ' + (rrOpt.demucs ? 'ready' : 'not installed') +
+      ' · RapidOCR text: ' + (rrOpt.rapidocr ? 'ready' : 'not installed') +
+      ' · Speech model: ' + (rrOpt.whisper_model ? RK.esc(rrOpt.whisper_model) + ' cached' : 'none cached')]);
     let infoHTML = '<div class="info-list">';
     infoRows.forEach(function (row) {
       infoHTML += '<div class="info-row"><div class="info-key">' + RK.esc(row[0]) + '</div><div class="info-val">' + row[1] + '</div></div>';
@@ -603,6 +611,7 @@
             '<button type="button" class="btn btn-ghost btn-sm" data-action="open" data-open="state">' + RK.icon('folder', 14) + ' Open outputs folder</button>' +
             '<button type="button" class="btn btn-ghost btn-sm" data-open="suite">' + RK.icon('folder', 14) + ' Open ResolveKit folder</button>' +
           '</div>' +
+          '<div class="field-hint">Reel Recipe add-ons are optional and free: install them on this PC with <code>pip install -r requirements-optional.txt</code> (Demucs for audio stems, RapidOCR for on-screen text). Reel Recipe works without them.</div>' +
           '<div class="field-hint">Press <strong>Run full check</strong> in the panel on the right for a detailed pass/fail report of every engine, package and path.</div>' +
         '</div>' +
       '</details>';

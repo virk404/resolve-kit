@@ -5,7 +5,7 @@ license: MIT
 compatibility: Windows 10/11, Python 3.11+, ffmpeg on PATH, and DaVinci Resolve 21 (free edition works). Rotoscope needs PyTorch + SAM 2.1 checkpoints and is best with an NVIDIA GPU. First Whisper transcription downloads a local model.
 metadata:
   author: virk404
-  version: "0.1.0"
+  version: "0.1.2"
 ---
 
 # resolve-kit
@@ -17,7 +17,7 @@ Use this skill to run **resolve-kit**, a free local video-automation toolkit for
 - **Find the suite root first.** It is the folder containing `rk.py`, `cli\`, and `app\`. All commands below run from that folder. If you are not already inside a resolve-kit checkout, ask the user for its folder; do not guess paths.
 - **Use PowerShell on Windows** and quote every path: `"C:\clips\my video.mp4"`.
 - **Everything is local.** Never ask for a cloud API key and never upload footage. The first Whisper caption run downloads a model into the local Hugging Face cache (large-v3 is about 3 GB; `--model small` or `--model tiny` is faster).
-- **Resolve free edition:** run `kit_*` scripts from **Workspace > Scripts** inside Resolve. From a terminal, `--place`, `--import` and `--markers` cannot reach a running Resolve on the free edition. The CLI still writes the SRT/EDL/MP4 files; tell the user how to import them in the Resolve UI, or point them to `kit_06` (SRT), `kit_12` (styled Text+ captions), `kit_13` (ramp) and `kit_14` (rotoscope).
+- **Resolve free edition:** run `kit_*` scripts from **Workspace > Scripts** inside Resolve. From a terminal, `--place`, `--import` and `--markers` cannot reach a running Resolve on the free edition. The CLI still writes the SRT/EDL/MP4 files; tell the user how to import them in the Resolve UI, or point them to `kit_06` (SRT), `kit_12` (styled Text+ captions), `kit_13` (ramp), `kit_14` (rotoscope) and `kit_15` (reel recipe).
 - **Do not delete user files.** Only run `cli\clean.py` without flags (report only) or with `--dry-run`, unless the user explicitly asks to delete specific categories.
 - **Report facts from the output:** exit code, generated file paths, cue/segment counts, and any warning. If a command fails, show the relevant error and next step instead of claiming success.
 
@@ -32,6 +32,7 @@ Use this skill to run **resolve-kit**, a free local video-automation toolkit for
 | Quality check (loudness, black, freeze, captions) | `cli\qc.py` | `python .\cli\qc.py --input "clip.mp4" --srt "captions.srt"` |
 | Speed ramps (Edit Machine) | `cli\ramp.py` | `python .\cli\ramp.py --video "clip.mp4" --preset smooth-bell --kf 3` |
 | Rotoscope / cutout (SAM 2.1) | `cli\roto.py` | `python .\cli\roto.py --video "clip.mp4" --prompts @prompts.json --model large` |
+| Break down a Reel you already have | `cli\reelrecipe.py` | `python .\cli\reelrecipe.py -i "reel.mp4" --name "My Reel"` |
 | Render preset / burned captions | `cli\render.py` | `python .\cli\render.py --input "clip.mp4" --preset shorts --ratio 9:16` |
 | Audio clean, duck, beats | `cli\audiofx.py` | `python .\cli\audiofx.py --input "clip.mp4" --clean` |
 | Scene split / text-based edit / B-roll / color / wizard | `scenes`, `textcut`, `broll`, `color`, `wizard` | run `python .\cli\<tool>.py --help` first |
@@ -117,11 +118,18 @@ python .\cli\roto.py --video "C:\clips\clip.mp4" --prompts "@C:\clips\prompts.js
 python .\cli\render.py --input "C:\clips\clip.mp4" --style viral-glow-word
 python .\cli\render.py --input "C:\clips\clip.mp4" --preset shorts --ratio 9:16
 
+# Reel Recipe: break a Reel you already have into recipe.md, guide.md, draft.mp4 + draft.edl
+python .\cli\reelrecipe.py --status                       # optional add-ons (demucs, rapidocr) + cached speech model
+python .\cli\reelrecipe.py -i "C:\clips\reel.mp4" --name "Beach walk"
+python .\cli\reelrecipe.py -i "C:\clips\reel.mp4" --no-stems --no-ocr --no-speech   # fast, no optional packages / models
+
 # Audio cleanup / whole-folder pipeline / environment check
 python .\cli\audiofx.py --input "C:\clips\clip.mp4" --clean
 python .\cli\wizard.py --folder "C:\clips\folder" --dry-run
 python .\cli\setup_check.py
 ```
+
+- Reel Recipe never downloads from Instagram or any site: the user supplies the video file. Outputs land in `state\recipes\<slug>\`; `guide.md` walks through rebuilding the edit in Resolve, and `kit_15` brings the draft, markers and captions into Resolve. Stems (Demucs) and on-screen text (RapidOCR) need the optional `requirements-optional.txt`; speech only uses a Whisper model already cached on the PC. Report the run notes honestly (e.g. skipped sections) and that Look / caption style / ramp / SFX matches are guesses.
 
 - A ramp with `--save-plan` skips baking and writes the plan + EDL for `kit_13`; a normal bake writes an MP4 + EDL + JSON under `state\ramps\`.
 - Rotoscope is the slowest tool (SAM 2.1 tracking on the GPU; close Resolve first for Large). Never claim it is fast or automatic beyond the prompts given. Outputs go under `..\Rotoscope\projects\<name>_<hash>\output\`.

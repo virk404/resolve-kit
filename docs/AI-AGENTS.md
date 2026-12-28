@@ -20,7 +20,7 @@ Python CLI scripts and DaVinci Resolve menu scripts. No cloud APIs, no API keys,
 
 ## Let an AI agent drive it
 
-ResolveKit ships an **[Agent Skill](../skills/resolve-kit/SKILL.md)** for the full 15-tool toolkit
+ResolveKit ships an **[Agent Skill](../skills/resolve-kit/SKILL.md)** for the full 16-tool toolkit
 and a tiny local **[MCP server](../mcp/README.md)** for the four most common agent jobs:
 `captions`, `autocut`, `reframe` and `qc`. Claude Code, Codex or any MCP-capable agent can call
 them; the server is one stdlib-only Python file, runs the same local CLI scripts and never
@@ -54,7 +54,9 @@ For Codex, copy `skills\resolve-kit` to `%USERPROFILE%\.agents\skills\resolve-ki
   themes (studio / teal / warm / mono). No gradients, glow, neon or decorative hero art. No
   frontend framework or build step.
 - **Local only.** No cloud APIs, no API keys, no uploads. Optional local packages must degrade
-  gracefully (missing `librosa`, missing SAM 2.1 checkpoints, no Resolve folder, no timeline).
+  gracefully (missing `librosa`, missing SAM 2.1 checkpoints, no Resolve folder, no timeline,
+  missing `demucs` / `rapidocr-onnxruntime` from `requirements-optional.txt`). Reel Recipe speech
+  uses only a Whisper model already cached on the PC and never starts a download.
 - **Privacy in public files.** Do not put personal names, personal machine paths, or internal
   tooling names in files that ship to GitHub. The AI credit name is **DeepSeek V4.1 Flash**.
 - **Windows first.** `Setup.cmd` + `tools/setup_win.py` do the one-time setup: Python 3.11
@@ -75,9 +77,11 @@ python tests\test_mcp_wrapper.py
 ```
 
 `smoke_all.py` covers every tool, the caption engine, the studio server routes, the frontend
-tokens and the plain-language UX pass (Simple/Advanced mode, friendly errors, Setup & Help,
-`Setup.cmd` and `download_model`). Regenerate screenshots and the demo GIF after visible UI
-changes (see [screenshots/README.md](screenshots/README.md) and `tools/make_demo_gif.py`).
+tokens, the plain-language UX pass (Simple/Advanced mode, friendly errors, Setup & Help,
+`Setup.cmd` and `download_model`) and Reel Recipe (CLI, outputs, `kit_15` markers, live recipe
+routes and media safety, UI tokens — no downloads). Regenerate screenshots and the demo GIF
+after visible UI changes (see [screenshots/README.md](screenshots/README.md) and
+`tools/make_demo_gif.py`).
 
 ## API surface (studio server)
 
@@ -89,6 +93,11 @@ changes (see [screenshots/README.md](screenshots/README.md) and `tools/make_demo
   Resolve install folder and save it in `config.json`).
 - Preview/editor endpoints: `/api/color/*`, `/api/reframe/*`, `/api/autocut/*`, `/api/broll/*`,
   `/api/ramps/*`, `/api/roto/*`, `/api/captions/latest`, `/api/styles/*`.
+- Reel Recipe endpoints: `GET /api/recipe/latest[?slug=]` (newest or named recipe + saved list),
+  `GET /api/recipe/media/<slug>/<relpath>` (only files inside that recipe folder with a media /
+  text extension; Range supported for `<video>`), `POST /api/recipe/run` (`input, name, rebuild,
+  ocr, stems, speech, tighten, lut, look, ocr_fps`), `POST /api/recipe/open`, `POST
+  /api/recipe/delete`. Outputs live in `state/recipes/<slug>/`; `latest.json` feeds `kit_15`.
 - `cli/download_model.py --model <tiny|base|small|medium|large-v3>` pre-downloads a
   faster-whisper model into the local Hugging Face cache.
 

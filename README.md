@@ -8,12 +8,12 @@
 reframes, audio clean-up, colour, quality checks and exports. Runs 100% on your own Windows PC.**
 No cloud, no account, no uploads.
 
-Built for **DaVinci Resolve 21** (the free edition is enough) with a click-only studio, 15 CLI
-tools and 12 menu scripts that run inside Resolve. Hinglish and Punjabi captions are included:
+Built for **DaVinci Resolve 21** (the free edition is enough) with a click-only studio, 16 CLI
+tools and 13 menu scripts that run inside Resolve. Hinglish and Punjabi captions are included:
 everyday Hindi is written the way people actually type (*namaste doston*, *video editing*,
 *kya*), not robotic transliteration.
 
-[**Download v0.1.1**](https://github.com/virk404/resolve-kit/releases/download/v0.1.1/resolve-kit-v0.1.1.zip)
+[**Download v0.1.2**](https://github.com/virk404/resolve-kit/releases/download/v0.1.2/resolve-kit-v0.1.2.zip)
 · [Quick start](#quick-start) · [Screenshots](#screenshots) · [FAQ](#faq) ·
 [**Star the repo ⭐**](https://github.com/virk404/resolve-kit)
 
@@ -38,6 +38,7 @@ with `python tools\make_demo_gif.py` after changing the screenshots.
 | Add B-roll and titles | **B-roll** | Local library matches by keyword and lower-third title cards |
 | Add a speed ramp | **Edit Machine** | 16 ramp presets on a draggable speed graph — baked video with audio kept in sync |
 | Cut out a subject | **Rotoscope** | Click the subject once; SAM 2.1 tracks it (up to 16 objects) and exports a cutout + matte |
+| Break down a Reel you like | **Reel Recipe** | Shot list, b-roll, cuts, colour Look, sound and stems, captions and overlays — plus a rebuilt draft, EDL and step-by-step Resolve guide, from a video file you already have |
 | Check before posting | **Quality Check** | Loudness, black frames, freezes and caption overlaps in one report |
 | Export | **Export** | YouTube, Shorts and review presets — or trim silence and export in one go |
 | Finish a whole folder | **Batch** | Runs captions, cutting, reframing, checks and exports for every clip in a folder |
@@ -50,7 +51,7 @@ with `python tools\make_demo_gif.py` after changing the screenshots.
 Works on **Windows 10/11**, **Python 3.11+**, **ffmpeg** and **DaVinci Resolve 21** (free is
 fine; most tools also work with Resolve closed).
 
-1. **Download** the [v0.1.1 release zip](https://github.com/virk404/resolve-kit/releases/download/v0.1.1/resolve-kit-v0.1.1.zip)
+1. **Download** the [v0.1.2 release zip](https://github.com/virk404/resolve-kit/releases/download/v0.1.2/resolve-kit-v0.1.2.zip)
    and unzip it anywhere (or `git clone https://github.com/virk404/resolve-kit.git`).
 2. **Double-click `Setup.cmd`** (one time). It checks for Python 3.11 and ffmpeg — and offers to
    install either with winget, asking you first — installs the free Python packages, creates
@@ -64,6 +65,10 @@ fine; most tools also work with Resolve closed).
 `START-HERE.txt` in the folder repeats these steps in plain words. Using Resolve? Open your
 project and look under **Workspace › Scripts** for the ResolveKit menu scripts.
 
+Want audio stems and on-screen text in **Reel Recipe**? Those two extras are optional and
+installed separately with `pip install -r requirements-optional.txt` (Demucs + RapidOCR).
+Everything else works without them.
+
 ## Screenshots
 
 ![ResolveKit Studio — Home](docs/screenshots/overview.png)
@@ -76,10 +81,12 @@ project and look under **Workspace › Scripts** for the ResolveKit menu scripts
 |---|---|
 | ![Rotoscope](docs/screenshots/rotoscope.png) | ![Color](docs/screenshots/color.png) |
 
+![Reel Recipe — breakdown, ready-to-use files, rebuilt draft and storyboard](docs/screenshots/reel-recipe.png)
+
 ## FAQ
 
 **Do I need DaVinci Resolve Studio?**
-No. Everything works with Resolve 21 free. Inside Resolve, the 12 `kit_*` menu scripts run from
+No. Everything works with Resolve 21 free. Inside Resolve, the 13 `kit_*` menu scripts run from
 Workspace › Scripts; the standalone tools run on their own and give you files to import (SRT,
 EDL, MP4). The only Studio-only extra is connecting to Resolve from a terminal — see
 [docs/RESOLVE-FREE.md](docs/RESOLVE-FREE.md).
@@ -88,6 +95,14 @@ EDL, MP4). The only Studio-only extra is connecting to Resolve from a terminal �
 No. Everything runs locally on your PC, and there are no accounts, API keys or cloud services.
 The only time the internet is used is the one-time download of Python packages and the speech
 model.
+
+**How does Reel Recipe work? Does it download Reels for me?**
+No. ResolveKit never downloads from Instagram or any other site — you pick a Reel file you
+already saved on your PC. The breakdown, rebuilt draft, EDL, captions and step-by-step guide
+are all made locally. Audio stems (Demucs) and on-screen text reading (RapidOCR) need the
+optional `pip install -r requirements-optional.txt`; without them those sections are skipped
+with a note. Speech transcription uses only a Whisper model that is already on this PC, so
+Reel Recipe never starts a surprise download.
 
 **Why does the first caption run download about 3 GB?**
 That is the default "Best" speech model (Whisper large-v3). Choose **Quick** under Caption
@@ -100,9 +115,10 @@ Resolve folder) shows Ready or To do and has a button that fixes it. **Run full 
 the detailed report.
 
 **Where do my files go?**
-Outputs land under `state\` (captions, cut lists, exports, reports). Rotoscope projects live in
-`..\Rotoscope\projects\`. Use **Batch › Free up space** to clear old outputs or models — your
-source footage, settings and installed scripts are never touched.
+Outputs land under `state\` (captions, cut lists, exports, reports, Reel Recipe folders in
+`state\recipes\<slug>\`). Rotoscope projects live in `..\Rotoscope\projects\`. Use **Batch › Free
+up space** to clear old outputs or models, and **Delete** on a Reel Recipe card to remove that
+recipe — your source footage, settings and installed scripts are never touched.
 
 **I only see the basics. Where are all the settings?**
 The studio opens in **Simple** mode. Switch to **Advanced** in the sidebar footer to see every
@@ -122,6 +138,9 @@ Agent Skill and the optional local MCP server).
   free Resolve is best-effort and falls back to `RAMP` markers.
 - **Rotoscope** needs the optional SAM 2.1 setup (PyTorch + SAM 2.1 checkpoints, about 1.2 GB)
   and a GPU is strongly recommended; `python cli\roto.py --status` tells you what is ready.
+- **Reel Recipe** matches and guesses (Look, caption style, speed-ramp moments, SFX) are
+  starting points to check by eye and ear, not certainties. Stems and on-screen text need the
+  optional `requirements-optional.txt` add-ons; long Reels take a few minutes on CPU.
 - **Titles and captions** rendered as styled ASS/MP4 are baked files; use SRT on ST1 or
   `kit_12` Text+ titles if you need to edit text inside Resolve.
 - Free Resolve relinks imported EDLs by filename — keep the source clips in the Media Pool.

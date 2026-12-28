@@ -1,7 +1,36 @@
 # Changelog
 
-All notable changes to ResolveKit are listed here, newest first. Versions below `v0.1.1` were
-part of the `v0.1.0` release.
+All notable changes to ResolveKit are listed here, newest first.
+
+## v0.1.2 — Reel Recipe (2026-12-28)
+
+- **New Reel Recipe page (Create › Reel Recipe).** Pick an Instagram Reel or short video you
+  already have — ResolveKit never downloads from Instagram or anywhere else — and get a plain
+  breakdown: shots and b-roll, cuts and dissolves, speed ramps and motion, face framing, colour
+  and the closest bundled Look, loudness, tempo, music feel, separated stems, speech transcript,
+  sound-effect guesses, on-screen text with the closest caption style, and overlays or letterbox
+  bars. Everything runs on your own PC.
+- **Outputs in `state\recipes\<slug>\`:** `recipe.json`, a readable `recipe.md`, a step-by-step
+  `guide.md` for rebuilding it in Resolve 21 free, a rebuilt `draft.mp4` + `draft.edl`,
+  `captions.srt`, `storyboard.jpg`, per-shot thumbnails and (when Demucs runs) `stems\*.wav`.
+  Saved recipes stay listed on the page to reopen, copy, open the folder or delete.
+- **New menu script `kit_15_reel_recipe.py`** — reads the latest recipe inside Resolve: imports
+  the draft or reuses the open timeline, adds coloured markers (`BROLL`, `TALK`, `CUT`, `DISSOLVE`,
+  `RAMP`, `SFX`, `TEXT`, `SPEECH`) and places `captions.srt` on ST1. 13 menu scripts now.
+- **New CLI tool `cli\reelrecipe.py`** (`--input`, `--name`, `--no-rebuild`, `--no-ocr`,
+  `--no-stems`, `--no-speech`, `--tighten`, `--no-lut`, `--look`, `--ocr-fps`, `--status`,
+  `--latest`). 16 CLI tools now. Unknown files, missing optional packages and silent or
+  text-only reels get plain messages instead of crashes.
+- **Optional local add-ons, installed separately:** `requirements-optional.txt`
+  (`demucs` for stems, `rapidocr-onnxruntime` for on-screen text). Both are off the required
+  install list; when missing, Reel Recipe notes it and carries on. Reel Recipe speech only uses
+  a Whisper model that is already cached on this PC — it never starts a surprise download.
+- **Studio wiring:** Reel Recipe sits under **Create** and as a "Break down a Reel" goal on
+  Home; Setup & Help shows whether the optional add-ons and a speech model are ready. New local
+  routes `/api/recipe/latest`, `/api/recipe/media/<slug>/<file>`, `/api/recipe/run`,
+  `/api/recipe/open` and `/api/recipe/delete`.
+- **Home / Setup & Help** version label is now v0.1.2; the `guide.md` export line no longer
+  prints a doubled percent sign.
 
 ## v0.1.1 — plain-language studio (2026-12-28)
 

@@ -10,7 +10,8 @@ bundled sample clips. Nothing is a mockup.
 | `edit-machine.png` | Edit Machine speed-ramp graph, anchors and bake controls | 1440×1000 |
 | `rotoscope.png` | Rotoscope result on a beach-walk clip | 1440×1000 |
 | `color.png` | Color page with a bundled Look and before/after split | 1440×1000 |
-| `demo.gif` | Animated tour built from the five screenshots above | 1200×720 |
+| `reel-recipe.png` | Reel Recipe result: highlights, ready-to-use files, rebuilt draft and storyboard | 1440×1000 |
+| `demo.gif` | Animated tour built from overview, style-studio, edit-machine, rotoscope and color | 1200×720 |
 
 ## Rebuilding the demo GIF
 
@@ -36,4 +37,5 @@ destination. The script has no network access and uses fonts bundled in `fonts/`
   profile path, browser tab title, or terminal history. Crop or retake instead of blurring when
   possible.
 - Keep the hero order in the README: Style Studio and Edit Machine first, Rotoscope and Color
-  second.
+  second, then the Reel Recipe result (`#reelrecipe`, scrolled to the result card, with a saved
+  recipe selected).

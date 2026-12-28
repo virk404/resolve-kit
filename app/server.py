@@ -40,6 +40,7 @@ from lib import previews  # noqa: E402
 from lib import ramps  # noqa: E402
 from lib import reframe as reframelib  # noqa: E402
 from lib import roto  # noqa: E402
+from lib import reelrecipe as recipelib  # noqa: E402
 from lib import silence as silencelib  # noqa: E402
 
 CLI_DIR = ROOT / "cli"
@@ -86,6 +87,7 @@ SCRIPT_DESC = {
     "kit_12_styled_textplus_captions.py": ("Styled captions as Text+", "Place the latest captions as native, editable Text+ titles on an empty track above V1 using the Style Studio look (Fusion-rendered)."),
     "kit_13_speed_ramp.py": ("Speed ramp", "Apply the latest Edit Machine ramp inside Resolve: Orange ramp markers at each keyframe and a best-effort retime of the selected clip (uses the baked clip + EDL on free builds)."),
     "kit_14_rotoscope.py": ("Rotoscope", "Bring the latest Rotoscope result into Resolve: import the RGBA alpha cutout (+ luma matte) into the Media Pool and lay the cutout on V2 above the source clip on V1, aligned to the clip start."),
+    "kit_15_reel_recipe.py": ("Reel Recipe", "Bring the latest Reel Recipe into Resolve: import the rebuilt draft, create a timeline, add coloured shot / cut / SFX / text markers and place captions.srt on ST1."),
 }
 
 # --------------------------------------------------------------------------
@@ -805,6 +807,64 @@ def _delete_project(project_id: str) -> bool:
     return not d.exists()
 
 
+def _recipe_sample() -> str:
+    for rel in ("samples/talking_head.mp4", "samples/beach_walk.mp4"):
+        if (ROOT / rel).is_file():
+            return rel
+    return _sample_video()
+
+
+def _recipe_cli_args(body: dict) -> list:
+    """Normalise a Reel Recipe request body into cli/reelrecipe.py arguments."""
+    body = body if isinstance(body, dict) else {}
+    raw = str(body.get("input") or "").strip().strip('"')
+    if not raw:
+        raise ValueError("Choose a Reel file first.")
+    p = Path(raw)
+    if not p.is_absolute():
+        p = ROOT / p
+    if not p.is_file():
+        raise FileNotFoundError("Reel file not found: %s" % p)
+    args = ["-i", str(p)]
+    name = str(body.get("name") or "").strip()
+    if name:
+        args += ["--name", name[:60]]
+    for key, flag in (("rebuild", "--no-rebuild"), ("ocr", "--no-ocr"), ("stems", "--no-stems"),
+                      ("speech", "--no-speech"), ("lut", "--no-lut")):
+        if body.get(key) is False:
+            args.append(flag)
+    if body.get("tighten") is True:
+        args.append("--tighten")
+    look = str(body.get("look") or "auto").strip() or "auto"
+    if look != "auto":
+        if look != "none" and look not in recipelib.LOOK_IDS:
+            raise ValueError("Unknown Look '%s'" % look)
+        args += ["--look", look]
+    try:
+        fps = float(body.get("ocr_fps") if body.get("ocr_fps") not in (None, "") else 2.0)
+    except (TypeError, ValueError):
+        fps = 2.0
+    fps = max(0.25, min(8.0, fps))
+    if abs(fps - 2.0) > 0.001:
+        args += ["--ocr-fps", ("%.2f" % fps).rstrip("0").rstrip(".")]
+    return args
+
+
+def recipe_payload(slug: str = "") -> dict:
+    cfg = cfgmod.load_config()
+    chosen = str(slug or "").strip()
+    rec = recipelib.load_latest(cfg, chosen or None)
+    return {
+        "optional": recipelib.optional_status(cfg),
+        "saved": recipelib.list_saved(cfg),
+        "recipe": rec,
+        "looks": [{"id": l.get("id"), "name": l.get("name"), "desc": l.get("desc"), "tag": l.get("tag")}
+                  for l in colorlib.LOOKS],
+        "sample_video": _recipe_sample(),
+        "recipes_dir": str(recipelib.recipes_root(cfg)),
+    }
+
+
 def meta_payload() -> dict:
     cfg = cfgmod.load_config()
     state = cfgmod.state_dir(cfg)
@@ -840,6 +900,12 @@ def meta_payload() -> dict:
         "default_style": cs.DEFAULT_STYLE,
         "latest_captions": _latest_captions_brief(),
         "sample_video": _sample_video(),
+        "reel_recipe": {
+            "optional": recipelib.optional_status(cfg),
+            "saved": recipelib.list_saved(cfg, limit=12),
+            "sample_video": _recipe_sample(),
+            "looks": [{"id": l.get("id"), "name": l.get("name")} for l in colorlib.LOOKS],
+        },
         "defaults": {
             "silence": cfg.get("silence", {}),
             "scenes": cfg.get("scenes", {}),
@@ -905,6 +971,7 @@ def open_target(target: str) -> str:
         "roto": roto.roto_dir(cfg),
         "roto_models": roto.models_dir(cfg),
         "roto_projects": roto.projects_dir(cfg),
+        "recipes": recipelib.recipes_root(cfg),
     }
     for c in cleaner.get_categories(cfg):
         targets[c["key"]] = c["path"]
@@ -1314,6 +1381,19 @@ class Handler(BaseHTTPRequestHandler):
                     self._err("Rotoscope project not found", 404)
                     return
                 self._json(roto.project_payload(cfg, proj))
+            elif path == "/api/recipe/latest":
+                slug = (qs.get("slug") or [""])[0].strip()
+                self._json(recipe_payload(slug))
+            elif path.startswith("/api/recipe/media/"):
+                rest = path[len("/api/recipe/media/"):]
+                slug, _sep, rel = rest.partition("/")
+                cfg = cfgmod.load_config()
+                target = recipelib.media_file(cfg, unquote(slug), unquote(rel))
+                if target is None:
+                    self._err("Recipe file not found", 404)
+                    return
+                ctype = recipelib.MEDIA_TYPES.get(target.suffix.lower(), "application/octet-stream")
+                self._send_file(target, ctype, range_ok=True)
             elif path == "/api/job":
                 jid = (qs.get("id") or [""])[0]
                 since = (qs.get("since") or ["0"])[0]
@@ -1530,6 +1610,35 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": True, "path": str(p)})
                 key = {"dir": "roto", "models": "roto_models", "projects": "roto_projects"}.get(target, "roto")
                 self._json({"ok": True, "path": open_target(key)})
+            elif path == "/api/recipe/run":
+                args = _recipe_cli_args(body)
+                nm = str(body.get("name") or "").strip() or Path(str(body.get("input") or "")).stem
+                label = "Reel Recipe - " + nm[:60]
+                job = start_job("reelrecipe", args, label)
+                self._json({"job": job_summary(job), "args": args})
+            elif path == "/api/recipe/open":
+                cfg = cfgmod.load_config()
+                target = str(body.get("target") or "dir").strip().lower()
+                slug = str(body.get("slug") or "").strip()
+                if target in ("recipe", "folder") and slug:
+                    p = recipelib.recipe_dir(slug, cfg)
+                    if not p.is_dir():
+                        raise FileNotFoundError("Recipe folder not found")
+                elif target == "all":
+                    p = recipelib.recipes_root(cfg)
+                    p.mkdir(parents=True, exist_ok=True)
+                else:
+                    self._json({"ok": True, "path": open_target("recipes")})
+                    return
+                if os.name == "nt":
+                    os.startfile(str(p))  # type: ignore[attr-defined]
+                self._json({"ok": True, "path": str(p)})
+            elif path == "/api/recipe/delete":
+                slug = str(body.get("slug") or "").strip()
+                if not recipelib.delete_recipe(slug, cfgmod.load_config()):
+                    self._err("Recipe not found", 404)
+                    return
+                self._json({"ok": True, "slug": recipelib.slugify(slug)})
             elif path == "/api/ramps/analyze":
                 params = _ramp_params(body)
                 info = ramps.analyze_request(**params)

@@ -1,0 +1,8 @@
+# Optional add-ons for Reel Recipe. The rest of ResolveKit works without them.
+#   pip install -r requirements-optional.txt
+#
+# demucs                splits the reel's audio into vocals / drums / bass / other stems
+# rapidocr-onnxruntime  reads on-screen text and caption wording (local OCR)
+# Demucs also pulls in PyTorch, so this download is a few hundred MB the first time.
+demucs>=4.0
+rapidocr-onnxruntime>=1.3

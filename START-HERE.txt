@@ -2,8 +2,9 @@ ResolveKit - Start here
 =======================
 
 ResolveKit adds one-click tools to DaVinci Resolve 21 (free): subtitles, silence
-cutting, vertical reframes, audio clean-up, colour, quality checks and exports.
-Everything runs on your own PC. Nothing is uploaded and there is no account.
+cutting, vertical reframes, audio clean-up, colour, quality checks, Reel Recipe
+breakdowns and exports. Everything runs on your own PC. Nothing is uploaded and
+there is no account.
 
 Step 1 - Set up (first time only)
 ---------------------------------
@@ -30,6 +31,11 @@ Start on the Home page: pick what you want to do (for example "Add subtitles").
 The first time you use subtitles, the speech model downloads once (about 3 GB) and
 then works offline. You can also press "Download speech model now" on Home.
 
+Want Reel Recipe to split the audio into stems and read on-screen text? Those two
+extras are optional. Open a terminal in the ResolveKit folder and run once:
+  pip install -r requirements-optional.txt
+Everything else works without them, and Reel Recipe still runs (with clear notes).
+
 Step 3 - Use it inside DaVinci Resolve (optional)
 -------------------------------------------------
 Open your project in DaVinci Resolve, then look in the top menu under
@@ -37,6 +43,7 @@ Workspace > Scripts. The ResolveKit scripts appear there, for example:
   - kit_03 / kit_04 / kit_05  create captions from the open timeline
   - kit_06                    place the newest subtitles on the timeline
   - kit_07 / kit_08           add silence or scene markers
+  - kit_15                    bring the latest Reel Recipe into Resolve (markers + captions)
 
 If a script is missing, open Setup & Help in the studio and press
 "Install menu scripts", then restart DaVinci Resolve.
@@ -52,7 +59,7 @@ Open Setup & Help in the studio sidebar. Each card has one button that fixes it:
 Where things live
 -----------------
   config.json     your settings (created from config.example.json by Setup.cmd)
-  state\          outputs from tools (captions, cut lists, exports, reports)
+  state\          outputs from tools (captions, cut lists, exports, reports, recipes)
   scripts\        the menu scripts that get copied into DaVinci Resolve
   docs\           longer guides for command line use and Resolve free limits
 

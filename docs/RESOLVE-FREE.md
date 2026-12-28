@@ -10,7 +10,7 @@ the free edition; you never need Studio.
   ResolveKit folder through `%APPDATA%` and the `_resolve_kit_root.txt` marker written by
   Setup.cmd / `install.ps1`. Scripts that act on the timeline work here: `kit_01` bins,
   `kit_03/04/05` captions, `kit_06` place the latest SRT on ST1, `kit_12` styled Text+ captions,
-  `kit_07/08/09/10` markers, `kit_13` speed ramp, `kit_14` rotoscope cutout.
+  `kit_07/08/09/10` markers, `kit_13` speed ramp, `kit_14` rotoscope cutout, `kit_15` reel recipe.
 - **From a terminal / CLI.** Connecting to Resolve from outside needs the Studio-only external
   scripting API, so CLI flags like `--place`, `--import`, `--markers` and `render.py --version`
   cannot reach an open Resolve on free. They print a hint instead of failing, and the CLI tools
@@ -25,6 +25,7 @@ the free edition; you never need Studio.
 | Styled captions as Text+ | `kit_12` inside Resolve (`Workspace › Scripts`) | Editable in Resolve — native Text+ titles above V1 |
 | Speed ramp (Edit Machine) | `state/ramps/<name>_<preset>_<kf>kf[_reels]_<hash>.mp4` + `.edl` + `.json` | Rendered file — import the baked MP4 / EDL, or run `kit_13` for `RAMP` markers and native retime |
 | Rotoscope (SAM 2.1) | `Rotoscope/projects/<name>_<hash>/output/` alpha MOV, matte MP4, preview MP4 | Rendered files — import the alpha MOV over your clip on V2, or run `kit_14` |
+| Reel Recipe | `state/recipes/<slug>/` — `recipe.md`, `guide.md`, `draft.mp4`, `draft.edl`, `captions.srt`, `storyboard.jpg`, `stems/` | Import `draft.mp4` or `draft.edl`, import `captions.srt` onto ST1, or run `kit_15` to build a marked-up timeline from the latest recipe |
 | Burned captions | `state/captions/<name>.ass` | `ffmpeg -i in.mp4 -vf ass=captions.ass out.mp4` |
 | Silence autocut | `state/edl/<name>_autocut.edl` | Put the source clip in the Media Pool, then File › Import › Timeline |
 | Scene split | `state/edl/<name>_scenes.edl` | Same as above |
@@ -74,6 +75,13 @@ after installing or updating them.
   marker. Resolve free composites the cutout's alpha over V1 — swap, disable or grade the V1 clip
   to change what shows behind the subject. The luma matte stays in the Media Pool for Fusion
   (`MediaIn` → `MatteControl` / `AlphaMask`). Run it on a backup timeline the first time.
+- `kit_15` reel recipe — reads `state/recipes/latest.json`, imports the recipe's `draft.mp4`
+  into the Media Pool and creates a timeline from it (falling back to the original reel when no
+  draft was rendered; reuses the open timeline if it already holds the draft), adds coloured
+  markers from the recipe (`BROLL`, `TALK`, `CUT`, `DISSOLVE`, `RAMP`, `SFX?`, `TEXT` or
+  `SPEECH`) and places `captions.srt` on ST1 when the recipe produced one. Markers are guidance —
+  the edit is still yours. Run it on a backup timeline the first time; it prints one `[kit]`
+  line for each step.
 
 These scripts use the in-app `resolve` global, not the external API. When no project or timeline
 is open they print a message and exit cleanly.

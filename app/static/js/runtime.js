@@ -767,6 +767,7 @@
         if (action && action.indexOf('em-') === 0 && RK.emAction) RK.emAction(action, el);
         else if (action && action.indexOf('rt-') === 0 && RK.rotoAction) RK.rotoAction(action, el);
         else if (action && action.indexOf('p3-') === 0 && RK.previewAction) RK.previewAction(action, el);
+        else if (action && action.indexOf('rr-') === 0 && RK.rrAction) RK.rrAction(action, el);
         break;
     }
   }

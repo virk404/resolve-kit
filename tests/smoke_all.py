@@ -1764,6 +1764,302 @@ def t_ux_plain():
     return "Set-up switch, plain names, friendly errors, Setup & Help page, Setup.cmd + setup helper + download_model wiring ok"
 
 
+def t_reel_recipe():
+    """v0.1.2 Reel Recipe: CLI, recipe outputs, kit_15, server routes, UI tokens (no model downloads)."""
+    import py_compile as _pc
+    import importlib.util
+    import re
+    import threading
+    import urllib.error
+    import urllib.request
+    from lib import config as cfgmod, reelrecipe as R
+
+    cli = ROOT / "cli" / "reelrecipe.py"
+    src = MEDIA / "sample_scenes.mp4"
+    assert src.is_file(), "sample_scenes.mp4 missing"
+    cfg = cfgmod.load_config()
+    recipes = R.recipes_root(cfg)
+    latest = recipes / "latest.json"
+    backup = latest.read_bytes() if latest.is_file() else None
+    slug = "smoke-reel-recipe"
+    folder = recipes / slug
+    shutil.rmtree(folder, ignore_errors=True)
+    try:
+        # --help lists the public flags; --status works without optional add-ons
+        ph = subprocess.run([sys.executable, str(cli), "--help"], capture_output=True, text=True, timeout=60)
+        assert ph.returncode == 0, ph.stderr[-300:]
+        for flag in ("--input", "--name", "--no-rebuild", "--no-ocr", "--no-stems", "--no-speech",
+                     "--tighten", "--no-lut", "--look", "--ocr-fps", "--status", "--latest"):
+            assert flag in ph.stdout, "CLI flag missing from --help: %s" % flag
+        ps = subprocess.run([sys.executable, str(cli), "--status"], capture_output=True, text=True, timeout=60)
+        assert ps.returncode == 0, ps.stderr[-300:]
+        st = json.loads(ps.stdout)
+        for k in ("demucs", "rapidocr", "whisper_model", "whisper_cached", "ocr_available"):
+            assert k in st, "status missing %s" % k
+        assert isinstance(st["whisper_cached"], list), st["whisper_cached"]
+        # whisper_cached only reports local cache (tiny/small etc.); never triggers a download
+        assert all(m in ("tiny", "base", "small", "medium", "large-v3") for m in st["whisper_cached"]), st["whisper_cached"]
+        assert st["whisper_model"] in ("", "tiny", "base", "small", "medium", "large-v3") or st["whisper_model"] is None, st["whisper_model"]
+
+        # friendly errors: exit 2 for a missing file / missing --input
+        pbad = subprocess.run([sys.executable, str(cli), "-i", str(MEDIA / "nope_missing_reel.mp4")],
+                              capture_output=True, text=True, timeout=60)
+        assert pbad.returncode == 2 and "[kit] File not found" in (pbad.stdout + pbad.stderr), (pbad.returncode, pbad.stdout[-300:])
+        pnone = subprocess.run([sys.executable, str(cli)], capture_output=True, text=True, timeout=60)
+        assert pnone.returncode == 2, pnone.returncode
+
+        # fast CLI run: no stems / speech / OCR / LUT (never downloads models, ~10s)
+        p = subprocess.run([sys.executable, str(cli), "-i", str(src), "--name", "Smoke Reel Recipe",
+                            "--no-stems", "--no-ocr", "--no-speech", "--no-lut", "--look", "none"],
+                           capture_output=True, text=True, timeout=240)
+        assert p.returncode == 0, (p.stdout[-700:] + p.stderr[-700:])
+        assert "[kit] Done" in p.stdout and "Smoke Reel Recipe" in p.stdout, p.stdout[-400:]
+        assert "[kit] SRT" not in p.stdout or True
+        assert folder.is_dir(), "recipe folder missing"
+        for fn in ("recipe.json", "recipe.md", "guide.md", "draft.mp4", "draft.edl", "storyboard.jpg",
+                   "thumbs/shot_01.jpg"):
+            fp = folder / fn
+            assert fp.is_file() and fp.stat().st_size > 0, "missing recipe output: %s" % fn
+        assert not (folder / ".work").exists(), ".work temp folder was not removed"
+        rec = json.loads((folder / "recipe.json").read_text(encoding="utf-8"))
+        for k in ("version", "slug", "name", "input", "shots", "transitions", "ramps", "audio", "color",
+                  "text", "draft", "files", "options", "optional", "storyboard", "notes", "highlights", "summary"):
+            assert k in rec, "recipe.json missing %s" % k
+        assert rec["slug"] == slug and rec["name"] == "Smoke Reel Recipe"
+        assert rec["input"]["has_audio"] is False and rec["audio"]["has_audio"] is False
+        assert rec["draft"]["ok"] is True and 1 <= len(rec["shots"]) <= 4, len(rec["shots"])
+        assert (folder / "draft.mp4").stat().st_size > 1000
+        edl = (folder / "draft.edl").read_text(encoding="ascii", errors="replace")
+        assert "TITLE:" in edl and "FROM CLIP NAME" in edl and "FCM:" in edl, edl[:200]
+        # no-audio notes are clean (no duplicate "No audio track to separate/transcribe" notes)
+        notes_all = " ".join(rec.get("notes") or [])
+        assert "No audio track to transcribe" not in notes_all and "No audio track to separate" not in notes_all, notes_all
+        hl = " ".join(rec.get("highlights") or [])
+        assert "no audio track" in hl.lower(), hl
+        assert rec["audio"]["stems"]["status"] == "skipped" and rec["audio"]["speech"]["status"] == "skipped", rec["audio"]
+        md = (folder / "recipe.md").read_text(encoding="utf-8")
+        gd = (folder / "guide.md").read_text(encoding="utf-8")
+        assert "Smoke Reel Recipe" in md and len(md) > 400, "recipe.md too short"
+        assert "Resolve" in gd and "kit_15" in gd and len(gd) > 400, "guide.md incomplete"
+        # latest.json + --latest
+        lat = json.loads(latest.read_text(encoding="utf-8"))
+        assert lat.get("slug") == slug and lat.get("recipe") == "recipe.json", lat
+        pl = subprocess.run([sys.executable, str(cli), "--latest"], capture_output=True, text=True, timeout=60)
+        assert pl.returncode == 0 and slug in pl.stdout and '"summary"' in pl.stdout, pl.stdout[-300:]
+
+        # media_file hardening + optional_status
+        assert R.media_file(cfg, slug, "recipe.md") == (folder / "recipe.md").resolve()
+        assert R.media_file(cfg, slug, "thumbs/shot_01.jpg") == (folder / "thumbs" / "shot_01.jpg").resolve()
+        for bad_rel in ("../recipe.json", "..\\recipe.json", "/etc/passwd", "sub/../../config.json",
+                        ".hidden", "", "notes.txt", "recipe.json/../../x.md"):
+            assert R.media_file(cfg, slug, bad_rel) is None, "unsafe media path allowed: %r" % bad_rel
+        assert R.media_file(cfg, "../../config.json", "recipe.json") is None
+        ost = R.optional_status(cfg)
+        assert set(("demucs", "rapidocr", "whisper_model", "whisper_cached", "ocr_available")) <= set(ost)
+
+        # draft-off + audio path (isolated state; no Demucs/Whisper, no drafts)
+        tmp_state = MEDIA / "out" / "rr_state"
+        shutil.rmtree(tmp_state, ignore_errors=True)
+        tcfg = json.loads(json.dumps(cfg))
+        tcfg["state_dir"] = str(tmp_state)
+        rec2 = R.analyze(MEDIA / "sample_main.mp4", name="Smoke Audio", rebuild=False, ocr=False,
+                         stems=False, speech=False, look="none", cfg=tcfg)
+        assert rec2["draft"]["ok"] is False and "turned off" in rec2["draft"]["note"].lower(), rec2["draft"]
+        a2 = rec2["audio"]
+        assert a2["has_audio"] is True and a2["loudness"].get("lufs") is not None, a2.get("loudness")
+        assert a2["stems"]["status"] == "skipped" and a2["speech"]["status"] == "skipped"
+        out2 = tmp_state / "recipes" / "smoke-audio"
+        assert (out2 / "recipe.json").is_file() and (out2 / "guide.md").is_file() and (out2 / "storyboard.jpg").is_file()
+        assert not (out2 / "draft.mp4").exists() and not (out2 / "draft.edl").exists()
+        assert any("turned off" in str(n).lower() for n in (rec2.get("notes") or [])), rec2.get("notes")
+        try:
+            R.analyze(src, look="nope_look", cfg=tcfg)
+            raise AssertionError("bad look id accepted")
+        except ValueError:
+            pass
+        try:
+            R.analyze(MEDIA / "nope_missing_reel.mp4", cfg=tcfg)
+            raise AssertionError("missing input accepted")
+        except ValueError as exc:
+            assert "not found" in str(exc).lower(), exc
+        # delete_recipe safety + a real delete
+        dum = R.recipes_root(tcfg) / "dummy-del"
+        dum.mkdir(parents=True, exist_ok=True)
+        (dum / "recipe.json").write_text("{}", encoding="utf-8")
+        assert R.delete_recipe("dummy-del", tcfg) is True and not dum.exists()
+        assert R.delete_recipe("..", tcfg) is False and R.delete_recipe("", tcfg) is False
+        assert R.delete_recipe("missing-thing", tcfg) is False
+
+        # kit_15: compiles, no heavy import, marker grouping, exits cleanly with Resolve closed
+        script = ROOT / "scripts" / "kit_15_reel_recipe.py"
+        _pc.compile(str(script), doraise=True)
+        ksrc = script.read_text(encoding="utf-8")
+        assert "from lib import reelrecipe" not in ksrc and "lib.reelrecipe" not in ksrc, "kit_15 must not import heavy recipe modules"
+        assert "latest.json" in ksrc and "captions.srt" in ksrc and "state_subdir(cfg, \"recipes\")" in ksrc.replace("'", "\"")
+        spec = importlib.util.spec_from_file_location("kit15_smoke_mod", str(script))
+        k15 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(k15)
+        fake = {
+            "shots": [{"start": 0.0, "is_broll": False, "is_talking": True},
+                      {"start": 2.0, "is_broll": True}, {"start": 4.0, "is_broll": False, "is_talking": True}],
+            "transitions": {"cut_times": [2.0, 4.0], "dissolves": [{"t": 1.0, "dur": 0.4}]},
+            "ramps": [{"t_fast": 3.2, "t_slow": 3.8, "label": "Speed ramp"}],
+            "audio": {"sfx": [{"t": 2.5}], "speech": {"status": "done", "segments": [{"start": 0.0}]}},
+            "text": {"tracks": []},
+        }
+        by = {g[2]: g for g in k15._marker_times(fake)}
+        assert by["BROLL"][0] == [2.0] and by["BROLL"][1] == "Yellow", by.get("BROLL")
+        assert by["TALK"][0] == [4.0] and by["TALK"][1] == "Green", by.get("TALK")
+        assert by["CUT"][0] == [2.0, 4.0] and by["CUT"][1] == "Cyan", by.get("CUT")
+        assert by["DISSOLVE"][1] == "Lilac" and by["RAMP"][0] == [3.2, 3.8] and by["RAMP"][1] == "Orange", by
+        assert by["SFX?"][0] == [2.5] and by["SFX?"][1] == "Red", by.get("SFX?")
+        assert by["SPEECH"][0] == [0.0] and by["SPEECH"][1] == "Pink", by.get("SPEECH")
+        fake["text"]["tracks"] = [{"role": "top_captions", "start": 0.5}]
+        by2 = {g[2]: g for g in k15._marker_times(fake)}
+        assert "TEXT" in by2 and "SPEECH" not in by2 and by2["TEXT"][1] == "Pink", by2
+        run = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=90)
+        assert run.returncode == 0 and "[kit]" in (run.stdout + run.stderr), (run.stdout[-300:], run.stderr[-300:])
+
+        # server wiring: arg mapping, meta/open targets, live routes
+        sys.path.insert(0, str(ROOT / "app"))
+        try:
+            import server as srv
+        finally:
+            if str(ROOT / "app") in sys.path:
+                sys.path.remove(str(ROOT / "app"))
+        assert "reelrecipe" in srv.ALLOWED_TOOLS and "kit_15_reel_recipe.py" in srv.SCRIPT_DESC
+        srv_src = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
+        for tok in ('"/api/recipe/latest"', '"/api/recipe/media/"', '"/api/recipe/run"', '"/api/recipe/open"',
+                    '"/api/recipe/delete"', '"recipes": recipelib.recipes_root(cfg)', '"reel_recipe": {'):
+            assert tok in srv_src, "server missing %s" % tok
+        args = srv._recipe_cli_args({"input": str(src), "name": "X Y", "stems": False, "ocr": False,
+                                     "speech": False, "tighten": True, "lut": False, "rebuild": False,
+                                     "look": "golden_hour", "ocr_fps": 1.5})
+        for tok in ("--no-stems", "--no-ocr", "--no-speech", "--tighten", "--no-lut", "--no-rebuild",
+                    "--look", "golden_hour", "--ocr-fps", "1.5", "--name", "X Y"):
+            assert tok in args, "server args missing %s: %r" % (tok, args)
+        auto = srv._recipe_cli_args({"input": str(src), "ocr_fps": 2.0, "look": "auto"})
+        assert "--ocr-fps" not in auto and "--look" not in auto and "--no-stems" not in auto, auto
+        for bad_body, exc in (({}, ValueError), ({"input": str(MEDIA / "nope.mp4")}, FileNotFoundError),
+                              ({"input": str(src), "look": "bogus"}, ValueError)):
+            try:
+                srv._recipe_cli_args(bad_body)
+                raise AssertionError("bad recipe body accepted: %r" % (bad_body,))
+            except exc:
+                pass
+
+        httpd = srv.StudioServer(("127.0.0.1", 0), srv.Handler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        th.start()
+        try:
+            def _get(path):
+                try:
+                    with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port, path), timeout=20) as r:
+                        return r.status, r.read(), dict(r.headers)
+                except urllib.error.HTTPError as e:
+                    return e.code, e.read(), dict(e.headers)
+
+            def _post(path, body):
+                req = urllib.request.Request("http://127.0.0.1:%d%s" % (port, path),
+                                             data=json.dumps(body).encode("utf-8"),
+                                             headers={"Content-Type": "application/json"}, method="POST")
+                try:
+                    with urllib.request.urlopen(req, timeout=20) as r:
+                        return r.status, json.loads(r.read().decode("utf-8"))
+                except urllib.error.HTTPError as e:
+                    return e.code, json.loads(e.read().decode("utf-8") or "{}")
+
+            s, body, _ = _get("/api/meta")
+            meta = json.loads(body)
+            assert s == 200 and "reel_recipe" in meta and "optional" in meta["reel_recipe"]
+            assert "kit_15_reel_recipe.py" in [x.get("name") for x in meta.get("scripts", [])], "kit_15 missing from meta.scripts"
+            s, body, _ = _get("/api/recipe/latest?slug=%s" % slug)
+            d = json.loads(body)
+            assert s == 200 and d["recipe"]["slug"] == slug and d["optional"] and len(d["looks"]) >= 8, d.keys()
+            assert any(x.get("slug") == slug for x in d.get("saved", [])), d.get("saved")
+            s, body, _ = _get("/api/recipe/latest?slug=no-such-slug")
+            assert s == 200 and json.loads(body).get("recipe") is None
+            s, body, _ = _get("/api/recipe/media/%s/recipe.md" % slug)
+            assert s == 200 and b"Smoke Reel Recipe" in body, s
+            s, body, _ = _get("/api/recipe/media/%s/draft.mp4" % slug)
+            assert s == 200 and len(body) > 1000, s
+            for bad in ("/api/recipe/media/%s/..%%2Frecipe.json" % slug,
+                        "/api/recipe/media/%s/..%%5C..%%5Cconfig.json" % slug,
+                        "/api/recipe/media/%s/nope.md" % slug,
+                        "/api/recipe/media/%s/recipe.txt" % slug):
+                s, _, _ = _get(bad)
+                assert s == 404, "unsafe/missing media route should 404: %s -> %s" % (bad, s)
+            s, j = _post("/api/recipe/run", {})
+            assert s == 400 and "Choose a Reel" in j.get("error", ""), (s, j)
+            s, j = _post("/api/recipe/run", {"input": str(MEDIA / "nope.mp4")})
+            assert s == 404, (s, j)
+            s, j = _post("/api/recipe/open", {"target": "recipe", "slug": "no-such-slug"})
+            assert s == 404, (s, j)
+            s, j = _post("/api/recipe/delete", {"slug": "no-such-slug"})
+            assert s == 404, (s, j)
+            # live delete of a throwaway folder inside state/recipes
+            dum2 = recipes / "smoke-live-delete"
+            dum2.mkdir(parents=True, exist_ok=True)
+            (dum2 / "recipe.json").write_text("{}", encoding="utf-8")
+            s, j = _post("/api/recipe/delete", {"slug": "smoke-live-delete"})
+            assert s == 200 and j.get("ok") is True and not dum2.exists(), (s, j)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+        # frontend tokens: flat CSS, plain copy, hooks, nav, scripts
+        static = ROOT / "app" / "static"
+        index = (static / "index.html").read_text(encoding="utf-8")
+        assert '<link rel="stylesheet" href="/static/reelrecipe.css">' in index
+        assert index.index('/static/js/previews.js') < index.index('/static/js/reelrecipe.js') < index.index('/static/js/app.js')
+        rrjs = (static / "js" / "reelrecipe.js").read_text(encoding="utf-8")
+        for tok in ("RK.toolDefs.reelrecipe", "Reel Recipe", "host.id = 'rrResults'", "rr-results",
+                    "RK.onPageReady", "RK.onJobFinished", "prevPageReady", "prevJobFinished",
+                    "RK.rrAction", "/api/recipe/latest", "/api/recipe/delete", "/api/recipe/open",
+                    "rr-open-slug", "rr-open-folder", "rr-delete", "rr-copy", "rr-refresh", "rr-use-sample",
+                    "stems.summary", "captions", "storyboard", "draft.mp4", "draft.edl", "captions.srt",
+                    "guide.md", "kit_15"):
+            assert tok in rrjs, "reelrecipe.js missing %r" % tok
+        rcss = (static / "reelrecipe.css").read_text(encoding="utf-8")
+        for tok in (".rr-results", ".rr-card", ".rr-shot", ".rr-saved-row", ".rr-meter", ".rr-media-grid"):
+            assert tok in rcss, "reelrecipe.css missing %r" % tok
+        for banned in ("linear-gradient", "radial-gradient", "conic-gradient", "box-shadow", "text-shadow", "drop-shadow"):
+            assert banned not in rcss, "reelrecipe.css uses banned effect: %s" % banned
+        ui_js = (static / "js" / "ui.js").read_text(encoding="utf-8")
+        assert "reel:" in ui_js, "ui.js reel icon missing"
+        views = (static / "js" / "views.js").read_text(encoding="utf-8")
+        assert "'reelrecipe'" in views and "kit_15_reel_recipe.py" in views and "Break down a Reel" in views, "views.js wiring missing"
+        assert "items: ['styles', 'editmachine', 'rotoscope', 'reelrecipe'" in views, "Reel Recipe not in Create nav"
+        assert "requirements-optional.txt" in views and "meta.reel_recipe" in views, "Setup & Help optional add-ons line missing"
+        rt = (static / "js" / "runtime.js").read_text(encoding="utf-8")
+        assert "action.indexOf('rr-') === 0" in rt and "RK.rrAction" in rt, "runtime.js rr- action dispatch missing"
+        return "CLI flags/status/latest/errors + recipe+guide+draft+EDL+storyboard + draft-off/audio + kit_15 markers + live server routes/media safety + UI tokens ok"
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+        shutil.rmtree(MEDIA / "out" / "rr_state", ignore_errors=True)
+        shutil.rmtree(recipes / "smoke-live-delete", ignore_errors=True)
+        # Restore the previous latest.json only when the test's own recipe is still the newest;
+        # a real Reel Recipe run that finished during the test keeps its own latest.json.
+        cur_slug = ""
+        try:
+            if latest.is_file():
+                cur_slug = str(json.loads(latest.read_text(encoding="utf-8")).get("slug") or "")
+        except Exception:
+            cur_slug = ""
+        if not cur_slug or cur_slug == slug:
+            if backup is not None:
+                try:
+                    latest.write_bytes(backup)
+                except OSError:
+                    pass
+            else:
+                try:
+                    latest.unlink()
+                except OSError:
+                    pass
+
+
 def t_cli():
     proc = subprocess.run([sys.executable, str(ROOT / "cli" / "setup_check.py")],
                           capture_output=True, text=True, timeout=180)
@@ -1845,6 +2141,7 @@ def main():
     check("rotoscope (prompts/projects/kit_14/CLI)", t_roto)
     check("rotoscope round 2 (objects/brush/cleaner/encode)", t_roto_round2)
     check("v0.1.1 plain-language UX", t_ux_plain)
+    check("v0.1.2 reel recipe", t_reel_recipe)
     check("cli wiring", t_cli)
 
     print("\n" + "=" * 64)

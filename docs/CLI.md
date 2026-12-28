@@ -62,6 +62,14 @@ python cli\roto.py --video video.mp4 --prompts "{\"groups\":[{\"frame\":0,\"box\
 #   other flags: --model base_plus|large (tiny metadata only), --no-refine, --no-alpha-mov, --no-matte,
 #                --no-preview, --preview-bg #121417, --crf 18, --device cuda|cpu
 
+# reel recipe: break a reel you already have into a rebuildable recipe, guide + draft (state\recipes\<slug>\)
+python cli\reelrecipe.py --status                                                    # optional add-ons + cached speech model
+python cli\reelrecipe.py -i "C:\path\reel.mp4" --name "Beach walk"                   # full breakdown + draft.mp4 + draft.edl
+python cli\reelrecipe.py -i reel.mp4 --tighten --look golden_hour                    # trim long silences, force a Look LUT
+python cli\reelrecipe.py -i reel.mp4 --no-stems --no-ocr --no-speech                 # fast run, no optional packages / models
+python cli\reelrecipe.py --latest                                                    # summary of the newest saved recipe
+#   optional extras: pip install -r requirements-optional.txt (demucs stems + rapidocr on-screen text)
+
 # silence autocut -> EDL (import via File > Import > Timeline on free)
 python cli\autocut.py --input video.mp4
 python cli\scenes.py --input video.mp4 --split
@@ -138,11 +146,22 @@ only listens locally, needs no extra packages beyond `requirements.txt`, and sim
   `..\Rotoscope\projects\<clip>_<hash>\` with `project.json`, `frames\`, `masks\`, `output\` and
   optional `alpha_png\`. The alpha MOV is not browser-playable (the Preview tab plays the preview
   MP4). Bring the latest result into Resolve with `kit_14`.
-- **All 15 tools** (Captions, Text Edit, Reframe & Variants, AutoCut, Scene Detect, Audio FX,
-  Color, B-roll, QC Report, Render, Edit Machine, Rotoscope, Wizard, Disk Cleaner, Setup Check) —
-  pick files with Browse or one-click "Try" chips, see the exact command, press Run, watch output
-  stream live, press Stop to cancel, and open the folder with the results. Form values are
-  remembered between visits.
+- **Reel Recipe** — break a Reel you already have into a rebuildable recipe. Pick an MP4/MOV
+  (nothing is downloaded or uploaded), leave the optional steps on or off (Demucs stems, speech
+  from an already-cached Whisper model, RapidOCR on-screen text, tighten silences, bake the
+  matched Look LUT), and press Run. The result panel shows the highlights, a draft preview with
+  the storyboard, shot list, speed ramps, loudness/music/stems/speech/SFX, colour stats and
+  palette, on-screen text and caption style, plus links to `recipe.md`, `guide.md`, `draft.mp4`,
+  `draft.edl`, `captions.srt`, the `stems\` WAVs and the recipe folder. Saved recipes stay listed
+  to reopen, copy, open the folder or delete. Run **`kit_15`** inside Resolve to import the draft
+  (or reuse the open timeline), add coloured markers for cuts, b-roll, ramps, SFX and text, and
+  place `captions.srt` on ST1. Speech only uses a model already cached on this PC. Without the
+  optional packages (`requirements-optional.txt`) those sections are skipped with a note.
+- **All 16 tools** (Captions, Text Edit, Reframe & Variants, AutoCut, Scene Detect, Audio FX,
+  Color, B-roll, QC Report, Render, Edit Machine, Rotoscope, Reel Recipe, Wizard, Disk Cleaner,
+  Setup Check) — pick files with Browse or one-click "Try" chips, see the exact command, press
+  Run, watch output stream live, press Stop to cancel, and open the folder with the results.
+  Form values are remembered between visits.
 - **Captions extras** — latest transcript card with Copy transcript, Snap cue boundaries to the
   beat, Build a YouTube Shorts pack, Max words per Shorts cue (1–6, default 3). Every run writes
   SRT + VTT + ASS + word timings; the Shorts zip adds the 9:16 ASS, `.shorts.vtt/.srt/.txt` and
@@ -158,7 +177,7 @@ only listens locally, needs no extra packages beyond `requirements.txt`, and sim
   always asks for one confirmation and never touches source footage, `config.json` or installed
   menu scripts. An optional "older than N days" filter and separate model selection are included.
 - **Resolve menu scripts** — what works inside Resolve 21 free, the caption → `kit_06` flow, live
-  installed status of all 12 scripts, one-click **Install menu scripts**, and Copy name per
+  installed status of all 13 scripts, one-click **Install menu scripts**, and Copy name per
   script. See [RESOLVE-FREE.md](RESOLVE-FREE.md).
 - **Activity** — the last 30 runs; click one to jump back to that tool and read its output.
 - **Ctrl+K** — jump to any tool or action: free up space, run the setup check, install menu
@@ -281,6 +300,14 @@ and sets `resolve.python_exe`. Relative paths resolve against the suite root.
   - Prompts are stored relative to the frame, so a project can be re-tracked with another
     model; `project.json` keeps prompts, objects, range, model, outputs and stats. A cancelled
     job leaves a `cancelled` entry (frames and masks removed) you can delete.
+- **Reel Recipe** writes `state\recipes\<slug>\` with `recipe.json`, `recipe.md`, `guide.md`,
+  `draft.mp4`, `draft.edl`, `captions.srt`, `storyboard.jpg`, `thumbs\shot_XX.jpg` and (with
+  Demucs) `stems\{vocals,drums,bass,other}.wav`; `state\recipes\latest.json` points at the newest
+  recipe for `kit_15`. Optional add-ons live in `requirements-optional.txt` (`demucs`,
+  `rapidocr-onnxruntime`); missing packages, a missing speech model or a silent reel produce a
+  note instead of a failure. Speech uses only cached Whisper models (`small` / `tiny` / ...) and
+  never starts a download. Delete a recipe from its card on the Reel Recipe page (or remove its
+  folder under `state\recipes\`).
 - **Resolve must be running** for API scripts; everything else works standalone.
 - **External-API-only features (Studio)**: see [RESOLVE-FREE.md](RESOLVE-FREE.md).
 - **GPU Whisper**: CUDA 12 / cuDNN 9 runtime DLLs are borrowed from Resolve's install folder
